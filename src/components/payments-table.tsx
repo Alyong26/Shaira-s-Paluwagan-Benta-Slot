@@ -115,6 +115,18 @@ export function PaymentsTable({ payments, showPerson = true, pageSize = 10, rese
               <p>
                 {formatPeso(voiding.amount)} from {idx.person.get(voiding.personId)?.fullName}, received {formatDate(voiding.dateReceived)} ({voiding.id}).
               </p>
+              {(() => {
+                // Warn when the payment belongs to a slot whose payout was sold or already released
+                const slotIds = new Set(voiding.allocations.map((a) => data.db.contributions.find((c) => c.id === a.contributionId)?.slotId));
+                const sold = data.db.sales.some((x) => slotIds.has(x.slotId) && (x.status === "Transferred" || x.status === "Completed"));
+                const released = data.db.payouts.some((p) => slotIds.has(p.slotId) && p.release);
+                return sold || released ? (
+                  <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
+                    {sold ? "This slot's payout was already sold through Benta Slot." : "This slot's payout was already released."} Voiding makes this period unpaid again, and{" "}
+                    {idx.person.get(voiding.personId)?.fullName} will owe it. Only void if the money really did not arrive.
+                  </p>
+                ) : null;
+              })()}
               <p className="mt-2 text-muted">The entry stays in history with a strike-through and the balance recalculates. Approve the correct payment again afterwards.</p>
             </>
           )

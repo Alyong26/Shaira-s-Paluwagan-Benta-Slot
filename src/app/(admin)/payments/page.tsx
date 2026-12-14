@@ -4,6 +4,7 @@ import { BadgeCheck, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useRef, useState } from "react";
+import { CopyReminderButton } from "@/components/copy-reminder";
 import { useFlows } from "@/components/flows/flows-provider";
 import { ApprovePaymentForm } from "@/components/flows/record-payment";
 import { Avatar, Button, Card, CardHeader, EmptyState, PageHeader, Pagination, Select, StatusBadge, Table, Tabs, Td, Th, Tr } from "@/components/ui/primitives";
@@ -147,7 +148,8 @@ function PaymentApprovals() {
                         <Td>
                           <StatusBadge status={st} />
                         </Td>
-                        <Td align="right">
+                        <Td align="right" className="whitespace-nowrap">
+                          <span className="mr-1.5 inline-block align-middle"><CopyReminderButton personId={p.id} size="sm" iconOnly /></span>
                           <Button size="sm" variant="secondary" icon={BadgeCheck} onClick={() => approveRow(p.id, c.id)}>
                             Approve
                           </Button>

@@ -72,6 +72,8 @@ export function Modal({
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const t = setTimeout(() => {
+      // Never move the cursor if the user already clicked into a field
+      if (panel.current?.contains(document.activeElement)) return;
       const el = panel.current?.querySelector<HTMLElement>("[data-autofocus], input:not([type=hidden]):not([disabled]), select, textarea, button:not([data-close])");
       (el ?? panel.current)?.focus();
     }, 30);

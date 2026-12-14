@@ -144,7 +144,18 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
 
 - Dark mode: `src/lib/theme.ts` (choice in localStorage `mbh-theme`: light/dark/system; `THEME_SCRIPT` in `app/layout.tsx` sets the `dark` class before paint), `src/components/ui/theme-toggle.tsx` (top bar + login toggle, Settings > Appearance picker)
 - How dark mode works: colour tokens live in a plain `@theme` block (not `inline`) so `html.dark` in `globals.css` can swap them, including the slate/red/emerald/amber/violet/sky shades. Use `bg-card` (not `bg-white`) for surfaces; `dark:` variant is available. Print stays light
-- Live sync: the store checks `app_state.revision` every 20 s while visible and on focus/visibility/online; if another device saved, it reloads (inside the save queue) and shows an "Updated" toast. Not instant push: Supabase Realtime would need `app_state` added to the `supabase_realtime` publication
+- Live sync: Supabase Realtime (`app_state` is in the `supabase_realtime` publication, migration 0003) triggers an immediate revision check; a 30 s timer and focus/visibility/online also check. If another device saved, the store reloads (inside the save queue) and shows an "Updated" toast
+
+## Changes made 2026-12-14 (handover)
+
+- Keep-alive: `public.keep_alive(text)` (migration 0003, anon may execute; it only updates one row of `public.keep_alive`). Called daily by the Vercel cron `/api/keep-alive` (`vercel.json`, optional `CRON_SECRET`) and every 3 days by `.github/workflows/keep-alive.yml` (re-enables itself against GitHub's 60-day rule)
+- Instant sync via Supabase Realtime (see above)
+- Archive dialog lists open items (unpaid contributions, payouts not released, sellers not paid) and says "Archive anyway"
+- Void dialog warns when the payment's slot was sold or its payout released
+- "Copy reminder" Messenger message (`src/lib/reminder.ts`, `src/components/copy-reminder.tsx`) on the member page and the Payments overdue/unpaid list
+- Backup reminder: `settings.lastBackupAt` set by `recordBackup()` on every export; a monthly "Time to download a backup" notification after 30 days
+- Modal autofocus no longer moves the cursor if a field is already focused
+- `docs/HANDOVER.md` written for the client, with maintainer notes (password reset SQL, accounts, keep-alive checks)
 
 ## Decisions made with the user
 

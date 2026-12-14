@@ -8,7 +8,7 @@ import { ThemePicker } from "@/components/ui/theme-toggle";
 import { Button, Callout, Card, CardHeader, EmptyState, Field, Input, SearchInput, Table, Td, Th, Tr } from "@/components/ui/primitives";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { backupName, buildSheets, saveBlob, toCsvZip, toJsonBackup, toXlsx } from "@/lib/export";
-import { formatDate, formatPeso } from "@/lib/format";
+import { formatDate, formatDateTime, formatPeso } from "@/lib/format";
 import { useData, useStore } from "@/lib/store";
 import type { Group } from "@/lib/types";
 
@@ -216,10 +216,13 @@ function ExportData() {
   const { db, idx, today } = data;
   const name = backupName(today);
   const run = (kind: "xlsx" | "csv" | "json") => {
-    if (kind === "json") return saveBlob(toJsonBackup(db, new Date().toISOString()), `${name}.json`);
-    const sheets = buildSheets(db, idx);
-    if (kind === "xlsx") saveBlob(toXlsx(sheets), `${name}.xlsx`);
-    else saveBlob(toCsvZip(sheets), `${name}-CSV.zip`);
+    if (kind === "json") saveBlob(toJsonBackup(db, new Date().toISOString()), `${name}.json`);
+    else {
+      const sheets = buildSheets(db, idx);
+      if (kind === "xlsx") saveBlob(toXlsx(sheets), `${name}.xlsx`);
+      else saveBlob(toCsvZip(sheets), `${name}-CSV.zip`);
+    }
+    data.actions.recordBackup(kind === "json" ? "full backup .json" : kind === "xlsx" ? "Excel" : "CSV");
   };
   return (
     <Card className="mt-5 max-w-3xl">
@@ -235,7 +238,9 @@ function ExportData() {
           Full backup (.json)
         </Button>
       </div>
-      <p className="num border-t border-line px-4 py-3 text-xs text-muted sm:px-5">{name}</p>
+      <p className="num border-t border-line px-4 py-3 text-xs text-muted sm:px-5">
+        {name} · {db.settings.lastBackupAt ? `Last backup downloaded ${formatDateTime(db.settings.lastBackupAt)}` : "No backup downloaded yet"}
+      </p>
     </Card>
   );
 }

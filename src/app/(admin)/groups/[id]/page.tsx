@@ -51,6 +51,13 @@ export default function GroupPage() {
       collected,
       overdue,
       released: payouts.filter((p) => p.release),
+      // what is still open, shown before archiving
+      open: {
+        owed: cs.reduce((a, c) => a + Math.max(0, c.amountDue - (idx.paid.get(c.id) ?? 0)), 0),
+        unpaidPeriods: cs.filter((c) => idx.cStatus.get(c.id) !== "Paid").length,
+        payoutsLeft: payouts.filter((p) => !p.release && slots.some((s) => s.id === p.slotId && s.holderId)).length,
+        sellersUnpaid: db.sales.filter((x) => slots.some((s) => s.id === x.slotId) && (x.status === "Transferred" || x.status === "Completed") && !x.sellerPaid).length,
+      },
       releasedTotal: payouts.reduce((a, p) => a + (p.release?.amount ?? 0), 0),
     };
   }, [data, id]);
@@ -292,7 +299,26 @@ export default function GroupPage() {
         onClose={() => setArchiveOpen(false)}
         tone="warning"
         title={`Archive ${g.name}?`}
-        confirmLabel="Archive"
+        description={
+          view.open.owed || view.open.payoutsLeft || view.open.sellersUnpaid ? (
+            <>
+              <p>This group still has open items:</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                {view.open.owed > 0 && (
+                  <li>
+                    {formatPeso(view.open.owed)} in contributions not yet paid ({view.open.unpaidPeriods} period{view.open.unpaidPeriods === 1 ? "" : "s"})
+                  </li>
+                )}
+                {view.open.payoutsLeft > 0 && <li>{view.open.payoutsLeft} payout{view.open.payoutsLeft === 1 ? "" : "s"} not yet released</li>}
+                {view.open.sellersUnpaid > 0 && <li>{view.open.sellersUnpaid} Benta Slot seller{view.open.sellersUnpaid === 1 ? "" : "s"} not yet paid</li>}
+              </ul>
+              <p className="mt-2 text-muted">Archived groups are hidden from daily lists and their reminders stop. Nothing is deleted, and you can restore it any time from Settings.</p>
+            </>
+          ) : (
+            <p className="text-muted">Everything in this group is settled. It moves to Settings &gt; Archived Groups; nothing is deleted and you can restore it any time.</p>
+          )
+        }
+        confirmLabel={view.open.owed || view.open.payoutsLeft || view.open.sellersUnpaid ? "Archive anyway" : "Archive"}
         loadingText="Archiving…"
         onConfirm={async () => {
           const ok = (await actions.archiveGroup(g.id)).ok;

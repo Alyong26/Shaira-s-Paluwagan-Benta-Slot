@@ -239,6 +239,8 @@ export interface Settings {
   allowPartial: boolean;
   sessionTimeoutMinutes: number;
   notifyOverdue: boolean;
+  /** When the last backup file was downloaded (Settings > Export Data) */
+  lastBackupAt?: string;
   notifyPayouts: boolean;
 }
 

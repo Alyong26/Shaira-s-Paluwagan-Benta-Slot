@@ -20,7 +20,7 @@ Good to know:
 
 **Dark mode:** tap the sun/moon button at the top right (also on the sign-in page) to switch between light and dark. In **Settings > Appearance** you can choose **Light**, **Dark** or **Match device** (follows your phone or computer setting; this is the default). The choice is saved on each device separately.
 
-**Using two devices:** you can keep the website open on your phone and computer at the same time. Changes saved on one device show up on the other automatically within about 20 seconds, or right away when you switch back to that tab. A small **Updated** message tells you when this happens.
+**Using two devices:** you can keep the website open on your phone and computer at the same time. Changes saved on one device show up on the other automatically, usually within a second (at the latest within 30 seconds, or right away when you switch back to that tab). A small **Updated** message tells you when this happens.
 
 **Install it like an app (optional):** On your phone, open the website and choose **Add to Home Screen** (iPhone: Share button; Android: browser menu).
 
@@ -122,6 +122,16 @@ Shortcut: the list on the right shows every **Overdue** and upcoming **Unpaid** 
 - If the same person paid the same amount on the same day **and one of the two payments has no reference number**, you also get the warning. (When both payments have different reference numbers, for example a member paying two periods on the same day, no warning appears.)
 - Only click **Approve anyway** if you are sure both payments really arrived. **Tip:** always type the reference number; it makes the duplicate check exact.
 
+**Reminding a member to pay:** on a member's page click **Copy reminder**, or click the 💬 button beside a row in the Overdue / Unpaid list. A ready message is copied, for example:
+
+> Hi Ben! Friendly reminder from Shaira's Paluwagan and Benta Slot.
+> Your contribution to pay:
+> • Group A, period 1, due Nov 30, 2026: ₱1,000.00 (overdue)
+> Total: ₱1,000.00
+> Please send your payment and the screenshot here. Thank you!
+
+Open your Messenger chat with the member and paste it.
+
 **Made a mistake?** Go to **Payment Approvals > Payment History**, find the payment, click **Void**, and type the reason. The payment stays in the history (crossed out) and the balance goes back to unpaid. Then approve the correct payment.
 
 ---
@@ -205,8 +215,9 @@ Every action is recorded with its date and time: sign-ins, payments, voids, payo
 ## 11. Settings
 
 - **Admin Profile:** change your name and email. To **change your password**, type the current password and the new one twice (at least 8 characters, letters and numbers), then click **Save**.
-- **Archived Groups:** finished groups you archived from the group page (**Archive**). They keep all their records. Search for them here and click **Restore** to bring one back.
-- **Export Data:** download everything as **Excel (.xlsx)**, **CSV (.zip)** or a full **backup (.json)**. Download a backup regularly (for example monthly) and keep it somewhere safe.
+- **Archived Groups:** finished groups you archived from the group page (**Archive**). They keep all their records. Search for them here and click **Restore** to bring one back. Before archiving, the system lists anything still open (unpaid contributions, payouts not released, sellers not paid) so you don't archive a group by mistake.
+- **Export Data:** download everything as **Excel (.xlsx)**, **CSV (.zip)** or a full **backup (.json)**. The date of your last backup is shown below the buttons. If 30 days pass without a backup, a **Time to download a backup** notification appears. Save the files somewhere safe, such as Google Drive or an email to yourself.
+- **Appearance:** Light, Dark or Match device.
 
 ---
 
@@ -226,4 +237,4 @@ Every action is recorded with its date and time: sign-ins, payments, voids, payo
 | Screen too dark or too bright | Tap the sun/moon button at the top, or choose in **Settings > Appearance**. |
 | "Session expired" | Sign in again. |
 | Forgot password | Ask your developer to reset it in Supabase (Authentication > Users). |
-| Website says it could not load data | Tap **Try again**. If it keeps happening, the free database may be paused: open the Supabase dashboard and restore the project. |
+| Website says it could not load data | Tap **Try again**. If it keeps happening, contact your developer. (The database is kept awake automatically, so this should not happen.) |

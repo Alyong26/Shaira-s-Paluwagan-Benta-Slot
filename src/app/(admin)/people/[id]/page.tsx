@@ -4,6 +4,7 @@ import { AlertTriangle, CalendarClock, ChevronDown, Clock, Pencil, Trash2, UserC
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { CopyReminderButton } from "@/components/copy-reminder";
 import { useFlows } from "@/components/flows/flows-provider";
 import { PaymentsTable } from "@/components/payments-table";
 import { ConfirmDialog } from "@/components/ui/modal";
@@ -87,6 +88,7 @@ export default function PersonPage() {
                 Delete
               </Button>
             )}
+            <CopyReminderButton personId={p.id} />
             <Button icon={Wallet} onClick={() => flows.recordPayment(p.id)} disabled={!view.contributions.some((c) => idx.cStatus.get(c.id) !== "Paid")}>
               Approve Payment
             </Button>

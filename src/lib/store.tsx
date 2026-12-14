@@ -201,9 +201,10 @@ function useStoreValue() {
   const idx = useMemo<Index | null>(() => (db ? buildIndex(db, today) : null), [db, today]);
 
   /* ------------------------------------------------------ live sync --- */
-  // Picks up changes saved from another device or tab: checks the revision
-  // number every 20 seconds while the page is visible, and right away when
-  // you come back to the tab. Reloads only when nothing is being saved here.
+  // Picks up changes saved from another device or tab: instantly through
+  // Supabase Realtime, plus a check every 30 seconds while the page is visible
+  // and right away when you come back to the tab. Reloads only when nothing
+  // is being saved here.
   const hasDb = db !== null;
   const lastSync = useRef(0);
   useEffect(() => {
@@ -221,7 +222,22 @@ function useStoreValue() {
         toast.push({ kind: "info", title: "Updated", description: "Changes made on another device were loaded." });
       }).catch(() => undefined);
     };
-    const t = setInterval(check, 20_000);
+    // Instant: Supabase Realtime sends an event whenever any device saves.
+    let channel: ReturnType<ReturnType<typeof supabase>["channel"]> | null = null;
+    try {
+      channel = supabase()
+        .channel("app-state-sync")
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_state" }, () => {
+          lastSync.current = 0;
+          // let this device's own save finish first
+          setTimeout(check, 400);
+        })
+        .subscribe();
+    } catch {
+      /* the timer below still keeps data fresh */
+    }
+    // Backup: a regular check, in case the live connection drops.
+    const t = setInterval(check, 30_000);
     const onVisible = () => !document.hidden && check();
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
@@ -229,6 +245,7 @@ function useStoreValue() {
     return () => {
       stop = true;
       clearInterval(t);
+      if (channel) supabase().removeChannel(channel).catch(() => undefined);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
       window.removeEventListener("online", onVisible);
@@ -1140,6 +1157,13 @@ function useStoreValue() {
       return { ok: true, next: d, toast: { title: "Settings saved", description: section } };
     });
 
+  const recordBackup = (kind: string) =>
+    run("backup", (d) => {
+      d.settings = { ...d.settings, lastBackupAt: new Date().toISOString() };
+      audit(d, "settings", "Settings", `Downloaded a backup (${kind})`);
+      return { ok: true, next: d, toast: { title: "Backup downloaded", description: "Keep the file somewhere safe, for example Google Drive or an email to yourself." } };
+    });
+
   return {
     db,
     idx,
@@ -1179,6 +1203,7 @@ function useStoreValue() {
       acknowledgeAlert,
       resolveAlert,
       updateSettings,
+      recordBackup,
     },
   };
 }

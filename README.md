@@ -3,6 +3,7 @@
 Admin-only web app for running paluwagan (rotating savings) groups and Benta Slot (selling a member's future payout).
 Only the Admin signs in. Members and buyers never log in; they send proof of payment through Messenger and the Admin records it.
 
+- **Handover (start here):** [`docs/HANDOVER.md`](docs/HANDOVER.md)
 - **User manual:** [`docs/USER-MANUAL.md`](docs/USER-MANUAL.md)
 - **System memory / how it works:** [`docs/PROJECT-MEMORY.md`](docs/PROJECT-MEMORY.md)
 
@@ -45,3 +46,7 @@ npx tsc --noEmit
 npx eslint src
 npm run build
 ```
+
+## Keeping the database awake
+
+Free Supabase projects pause after 7 days without activity. A daily Vercel cron (`vercel.json` → `/api/keep-alive`) and a GitHub Action every 3 days (`.github/workflows/keep-alive.yml`) both call `public.keep_alive()`. See `docs/HANDOVER.md`.

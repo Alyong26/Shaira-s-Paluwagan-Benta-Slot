@@ -461,6 +461,23 @@ function deriveAlerts(db: DB, idx: Index): Alert[] {
     } else seen.set(norm, p);
   }
 
+  // Monthly backup reminder (a free database has no point-in-time restore)
+  const hasData = db.people.length > 0 || db.groups.length > 0;
+  const lastBackup = db.settings.lastBackupAt?.slice(0, 10);
+  if (hasData && (!lastBackup || daysBetween(lastBackup, idx.today) >= 30)) {
+    out.push({
+      key: `backup:${idx.today.slice(0, 7)}`,
+      severity: "info",
+      title: "Time to download a backup",
+      description: `${lastBackup ? `Your last backup was on ${formatDate(lastBackup)}.` : "You have not downloaded a backup yet."} Go to Settings > Export Data, download the Full backup (.json) and the Excel file, and keep them somewhere safe (for example Google Drive).`,
+      module: "System",
+      href: "/settings",
+      recordLabel: "Backup",
+      detectedAt: ts(idx.today),
+      kind: "derived",
+    });
+  }
+
   return out;
 }
 
