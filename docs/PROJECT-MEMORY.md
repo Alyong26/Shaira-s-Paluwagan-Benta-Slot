@@ -157,6 +157,11 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
 - Modal autofocus no longer moves the cursor if a field is already focused
 - `docs/HANDOVER.md` written for the client, with maintainer notes (password reset SQL, accounts, keep-alive checks)
 
+## Shared account (decided with the user)
+
+- One Admin account is shared by several people at the same time. Sign-out (manual and the 30-minute idle timeout) uses `signOut({ scope: "local" })` so it never ends the other people's sessions
+- Vercel functions run in `sin1` (Singapore, `vercel.json`), next to the Supabase database
+
 ## Decisions made with the user
 
 - Seller keeps paying after a sale; buyer "receives clean" (confirmed from the client chat)

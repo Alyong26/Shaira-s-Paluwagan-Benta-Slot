@@ -398,7 +398,7 @@ function useStoreValue() {
       // Only accounts listed as admins may use the system
       const adm = await sb.from("admins").select("user_id").eq("user_id", data.user.id).maybeSingle();
       if (adm.error || !adm.data) {
-        await sb.auth.signOut();
+        await sb.auth.signOut({ scope: "local" });
         return { ok: false, error: adm.error ? `Could not verify your account: ${adm.error.message}` : "This account does not have Admin access." };
       }
       attempts.current = { count: 0, lockedUntil: 0 };
@@ -420,7 +420,8 @@ function useStoreValue() {
       setSession({ status: "out", reason });
       // clear sensitive in-memory state
       clearData();
-      await supabase().auth.signOut().catch(() => undefined);
+      // "local": only this device. The account is shared, so never sign out the others.
+      await supabase().auth.signOut({ scope: "local" }).catch(() => undefined);
     },
     [audit, serial, clearData]
   );
