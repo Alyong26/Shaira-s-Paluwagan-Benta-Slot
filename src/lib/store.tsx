@@ -92,6 +92,8 @@ function useStoreValue() {
   const [today, setToday] = useState(todayISO);
   const [online, setOnline] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** First-load progress for the loading screen */
+  const [progress, setProgress] = useState<{ pct: number; label: string }>({ pct: 0, label: "Checking your sign-in" });
 
   /* ------------------------------------------------------------- session --- */
   const [session, setSession] = useState<{ status: "unknown" | "out" | "in"; reason?: "expired" | "logout" }>({ status: "unknown" });
@@ -160,12 +162,14 @@ function useStoreValue() {
     if (ref.current || loading.current) return;
     loading.current = true;
     setLoadError(null);
+    setProgress({ pct: 5, label: "Signing you in" });
     try {
-      const loaded = await loadDb();
+      const loaded = await loadDb((pct, label) => setProgress({ pct, label }));
       let cur = loaded.db;
       revision.current = loaded.revision;
       if (pendingAudit.current.length) {
         // Sign-in events recorded before the data was loaded
+        setProgress({ pct: 95, label: "Finishing up" });
         const next = structuredClone(cur);
         next.audit.unshift(...pendingAudit.current);
         try {
@@ -177,6 +181,7 @@ function useStoreValue() {
         }
       }
       ref.current = cur;
+      setProgress({ pct: 100, label: "Ready" });
       setDb(cur);
     } catch (e) {
       setLoadError(`Could not load your data: ${e instanceof Error ? e.message : String(e)}`);
@@ -609,13 +614,15 @@ function useStoreValue() {
         if (input.amount < totalRemaining && !d.settings.allowPartial)
           return fail(`Partial payments are turned off. The selected periods need exactly ${formatPeso(totalRemaining)}. Untick a period or correct the amount.`, "Amount does not match");
 
-        // Duplicate guard (blueprint): same reference, or same person + amount + day
+        // Duplicate guard (blueprint): same reference, or same person + amount + day.
+        // Two payments that both have a reference number are only duplicates when the
+        // references match, so a member paying two periods the same day is not flagged.
         const ref = cleanRef(input.reference);
         const dup = d.payments.find(
           (p) =>
             !p.voided &&
             ((ref && p.reference?.toLowerCase() === ref.toLowerCase()) ||
-              (p.personId === input.personId && p.amount === input.amount && p.dateReceived === input.date))
+              (p.personId === input.personId && p.amount === input.amount && p.dateReceived === input.date && !(ref && p.reference)))
         );
         if (dup && !input.allowDuplicate) {
           return {
@@ -1105,6 +1112,7 @@ function useStoreValue() {
     online,
     session,
     loadError,
+    progress,
     load,
     login,
     logout,

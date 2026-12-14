@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Loader2, Search, X } from "lucide-react";
 import Link from "next/link";
-import { forwardRef, useId } from "react";
+import { cloneElement, forwardRef, isValidElement, useId } from "react";
 import { cn, initials } from "@/lib/format";
 
 /* -------------------------------------------------------------- Button --- */
@@ -11,11 +11,11 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "outline-danger";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-white hover:bg-primary-600 shadow-sm hover:shadow",
-  secondary: "bg-white text-ink border border-line hover:bg-slate-50 hover:border-slate-300",
-  ghost: "text-ink hover:bg-slate-100",
-  danger: "bg-red-600 text-white hover:bg-red-700 shadow-sm",
-  "outline-danger": "bg-white text-red-600 border border-red-200 hover:bg-red-50",
+  primary: "bg-primary text-white shadow-sm enabled:hover:bg-primary-600 enabled:hover:shadow-md enabled:hover:shadow-primary/30 [a&]:hover:bg-primary-600 [a&]:hover:shadow-md",
+  secondary: "bg-white text-ink border border-line enabled:hover:bg-primary-50 enabled:hover:border-primary/40 enabled:hover:text-primary-700 [a&]:hover:bg-primary-50 [a&]:hover:border-primary/40 [a&]:hover:text-primary-700",
+  ghost: "text-ink enabled:hover:bg-slate-100 [a&]:hover:bg-slate-100",
+  danger: "bg-red-600 text-white shadow-sm enabled:hover:bg-red-700 enabled:hover:shadow-md enabled:hover:shadow-red-600/30",
+  "outline-danger": "bg-white text-red-600 border border-red-200 enabled:hover:bg-red-50 enabled:hover:border-red-300",
 };
 const sizes: Record<Size, string> = {
   sm: "h-8 px-3 text-[13px] gap-1.5",
@@ -45,7 +45,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         "inline-flex shrink-0 items-center justify-center rounded-lg font-medium whitespace-nowrap select-none",
         "transition-[background-color,border-color,box-shadow,transform,color] duration-150 ease-out",
         "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none",
-        "enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55",
+        "enabled:hover:-translate-y-px enabled:active:translate-y-0 enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55",
         variants[variant],
         sizes[size],
         className
@@ -77,7 +77,7 @@ export function ButtonLink({
     <Link
       href={href}
       className={cn(
-        "inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap transition duration-150 active:scale-[0.97]",
+        "inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap transition duration-150 hover:-translate-y-px active:translate-y-0 active:scale-[0.97]",
         "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none",
         variants[variant],
         sizes[size],
@@ -219,6 +219,9 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md"
 
 /* --------------------------------------------------------------- Forms --- */
 
+// Inputs that get linked to their Field label automatically (filled in below, after they are defined)
+const FIELD_CONTROLS = new Set<unknown>(["input", "select", "textarea"]);
+
 export function Field({
   label,
   required,
@@ -239,14 +242,19 @@ export function Field({
   className?: string;
   htmlFor?: string;
 }) {
+  // Link the label to its input so clicking the label focuses the field (and screen readers read it)
+  const autoId = useId();
+  const child = isValidElement<{ id?: string }>(children) && FIELD_CONTROLS.has(children.type) ? children : null;
+  const fieldId = htmlFor ?? child?.props.id ?? (child ? autoId : undefined);
+  const control = child && !child.props.id && !htmlFor ? cloneElement(child, { id: fieldId }) : children;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={htmlFor} className="text-[13px] font-medium text-ink">
+      <label htmlFor={fieldId} className="text-[13px] font-medium text-ink">
         {label}
         {required && <span className="ml-0.5 text-red-500" aria-hidden>*</span>}
         {!required && !calculated && <span className="ml-1 font-normal text-muted">(optional)</span>}
       </label>
-      {children}
+      {control}
       {error ? (
         <p className="animate-fade-in text-xs text-red-600" role="alert">
           {error}
@@ -294,6 +302,8 @@ export function MoneyInput({ invalid, ...rest }: React.InputHTMLAttributes<HTMLI
     </div>
   );
 }
+
+FIELD_CONTROLS.add(Input).add(Textarea).add(Select).add(MoneyInput);
 
 export function Checkbox({ label, description, className, ...rest }: React.InputHTMLAttributes<HTMLInputElement> & { label: React.ReactNode; description?: React.ReactNode }) {
   void description; // helper text is not shown
@@ -396,10 +406,10 @@ export function StatCard({
     gray: "bg-slate-100 text-slate-600",
   }[tone];
   const body = (
-    <Card className={cn("h-full p-4 transition duration-150", href && "hover:border-slate-300 hover:shadow-md")}>
+    <Card className={cn("h-full p-4 transition duration-200 ease-out", href && "group-hover/stat:-translate-y-0.5 group-hover/stat:border-primary/40 group-hover/stat:shadow-md")}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-[13px] text-muted">{label}</p>
-        <span className={cn("inline-flex size-8 items-center justify-center rounded-lg", iconTone)}>
+        <span className={cn("inline-flex size-8 items-center justify-center rounded-lg transition-transform duration-200", href && "group-hover/stat:scale-110", iconTone)}>
           <Icon className="size-4" strokeWidth={2} />
         </span>
       </div>
@@ -409,7 +419,7 @@ export function StatCard({
     </Card>
   );
   return href ? (
-    <Link href={href} className="block rounded-xl focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+    <Link href={href} className="group/stat block rounded-xl focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
       {body}
     </Link>
   ) : (
@@ -471,7 +481,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, className }: { t
           onClick={() => onChange(t.value)}
           className={cn(
             "relative -mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-            value === t.value ? "border-primary font-medium text-ink" : "border-transparent text-muted hover:text-ink"
+            value === t.value ? "border-primary font-medium text-ink" : "border-transparent text-muted hover:border-slate-300 hover:text-ink"
           )}
         >
           {t.label}
@@ -525,7 +535,7 @@ export function Tr({ children, className, onClick, flash }: { children: React.Re
   return (
     <tr
       onClick={onClick}
-      className={cn("transition-colors duration-150 hover:bg-slate-50/80 [&:last-child>td]:border-b-0", onClick && "cursor-pointer", flash && "animate-flash", className)}
+      className={cn("transition-colors duration-150 hover:bg-primary-50/50 [&:last-child>td]:border-b-0", onClick && "cursor-pointer hover:bg-primary-50", flash && "animate-flash", className)}
     >
       {children}
     </tr>

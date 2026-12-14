@@ -16,6 +16,8 @@ Good to know:
 - Closing the browser tab also signs you out.
 - You need internet to record anything. When you are offline, a banner tells you, and saving is blocked so nothing is lost or doubled.
 
+**The loading screen:** right after you sign in, a loading screen shows the logo, a progress bar with the percentage, and three steps (**Sign in → Load records → Prepare dashboard**). Each step gets a green check when it is done. When the bar reaches 100%, the dashboard appears. If loading fails, you see **Try again** and **Sign out** buttons instead.
+
 **Install it like an app (optional):** On your phone, open the website and choose **Add to Home Screen** (iPhone: Share button; Android: browser menu).
 
 ---
@@ -36,6 +38,15 @@ Good to know:
 
 A red number beside a menu item means something there needs attention.
 
+Buttons, cards, table rows and menu items light up blue when you point at them with the mouse, so you can see what you are about to click. Summary cards on the dashboard can be clicked to open the matching page.
+
+### The dashboard
+The dashboard shows ten summary cards. Use the period menu at the top right (**This month**, **Last 30 days**, **This year**, **All time**) to change the period.
+- **Total Paluwagan Collections:** contribution money you approved in the period. The line below it shows how much of the contributions **due** in the period was collected, for example "₱3,000.00 of ₱8,000.00 due collected (38%)".
+- **Total Payments Received:** every approved payment in the period (contributions and Benta Slot purchases).
+- **Total Unpaid / Overdue Contributions:** what is still owed now. Click a card to go straight to the list.
+- The quick buttons (**Add Member**, **Create Paluwagan Group**, **Release Payout**, **Sell a Slot**) open the forms from anywhere.
+
 ---
 
 ## 3. Setting up a group
@@ -43,7 +54,7 @@ A red number beside a menu item means something there needs attention.
 ### Create a group
 1. Go to **Paluwagan Management** and click **Create Paluwagan Group**.
 2. Fill in the **Group Name**, **Contribution Amount** (for example 1000), **Payment Frequency** (Weekly or Monthly), **Start Date**, and an optional description.
-3. Click **Create**.
+3. Click **Create Paluwagan Group**. The group page opens.
 
 There is no member limit. The system works out the rest by itself:
 - **Payout amount** = contribution × number of members
@@ -64,7 +75,7 @@ There is no member limit. The system works out the rest by itself:
 2. Type the **full name** (required) and the **contact number** (for example 0917 123 4567).
 3. Optional: choose a **Paluwagan Group** right away and the **Date Joined**. The form shows their payout position, payout date and amount.
 4. Optional: open "Messenger name, address and notes" to add more details.
-5. Click **Save**.
+5. Click **Add Member**.
 
 If the name already exists, you get a warning so you don't make a duplicate by accident.
 
@@ -103,7 +114,9 @@ Shortcut: the list on the right shows every **Overdue** and upcoming **Unpaid** 
 
 **Duplicate protection:**
 - A period that is already paid cannot be paid again.
-- If the same reference number was used before, or the same person paid the same amount on the same day, you get a **Possible duplicate payment** warning. Only click **Approve anyway** if you are sure both payments really arrived.
+- If the same reference number was used before, you get a **Possible duplicate payment** warning.
+- If the same person paid the same amount on the same day **and one of the two payments has no reference number**, you also get the warning. (When both payments have different reference numbers, for example a member paying two periods on the same day, no warning appears.)
+- Only click **Approve anyway** if you are sure both payments really arrived. **Tip:** always type the reference number; it makes the duplicate check exact.
 
 **Made a mistake?** Go to **Payment Approvals > Payment History**, find the payment, click **Void**, and type the reason. The payment stays in the history (crossed out) and the balance goes back to unpaid. Then approve the correct payment.
 
@@ -112,7 +125,7 @@ Shortcut: the list on the right shows every **Overdue** and upcoming **Unpaid** 
 ## 6. Releasing a payout
 
 1. Go to **Paluwagan Management > Payout Schedule** (or open the group) and click **Release** beside the member, or click **Release Payout** and choose one.
-2. Check the **Date sent**, **Method** and **Reference number**.
+2. The **Amount sent** is filled in with the full payout. Check the **Date sent**, **Method** and **Reference number**.
 3. Click the button that shows the amount, for example **Release ₱3,000.00**.
 
 Good to know:

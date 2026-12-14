@@ -58,6 +58,15 @@ export function Modal({
   }, [open, mounted]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  // Latest busy/onClose for the key handler, so a parent re-render does not re-run
+  // the open effect (that used to move the cursor back to the first field while typing).
+  const busyRef = useRef(busy);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    busyRef.current = busy;
+    onCloseRef.current = onClose;
+  }, [busy, onClose]);
+
   useEffect(() => {
     if (!mounted || closing) return;
     const prev = document.body.style.overflow;
@@ -67,7 +76,7 @@ export function Modal({
       (el ?? panel.current)?.focus();
     }, 30);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) onClose();
+      if (e.key === "Escape" && !busyRef.current) onCloseRef.current();
       if (e.key === "Tab" && panel.current) {
         const f = panel.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])');
         if (!f.length) return;
@@ -88,7 +97,7 @@ export function Modal({
       clearTimeout(t);
       document.removeEventListener("keydown", onKey);
     };
-  }, [mounted, closing, busy, onClose]);
+  }, [mounted, closing]);
 
   if (!mounted) return null;
 

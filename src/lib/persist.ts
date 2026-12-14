@@ -35,17 +35,30 @@ export interface Loaded {
 
 const PAGE = 1000;
 
-export async function loadDb(): Promise<Loaded> {
+/** Progress of the first load, for the loading screen (0–100). */
+export type LoadProgress = (pct: number, label: string) => void;
+
+export async function loadDb(onProgress: LoadProgress = () => {}): Promise<Loaded> {
   const sb = supabase();
+  onProgress(12, "Connecting to your database");
   const st = await sb.from("app_state").select("revision, settings, alert_states, read_notifications").eq("id", 1).single();
   if (st.error) throw new Error(st.error.message);
+  onProgress(30, "Loading your records");
   const rows: { collection: Collection; data: unknown; seq: number }[] = [];
+  let total = 0;
   for (let from = 0; ; from += PAGE) {
-    const r = await sb.from("records").select("collection, data, seq").order("seq", { ascending: true }).range(from, from + PAGE - 1);
+    const r = await sb
+      .from("records")
+      .select("collection, data, seq", from === 0 ? { count: "exact" } : undefined)
+      .order("seq", { ascending: true })
+      .range(from, from + PAGE - 1);
     if (r.error) throw new Error(r.error.message);
+    if (from === 0) total = r.count ?? 0;
     rows.push(...(r.data as typeof rows));
+    onProgress(30 + Math.round(55 * Math.min(1, total ? rows.length / total : 1)), total > PAGE ? `Loading your records (${rows.length.toLocaleString("en-PH")} of ${total.toLocaleString("en-PH")})` : "Loading your records");
     if (r.data.length < PAGE) break;
   }
+  onProgress(90, "Preparing your dashboard");
   const db = createEmpty();
   const bucket = db as unknown as Record<Collection, unknown[]>;
   for (const row of rows) bucket[row.collection]?.push(row.data);

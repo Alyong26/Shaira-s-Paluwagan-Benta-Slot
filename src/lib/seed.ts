@@ -12,7 +12,7 @@ import type { ActivityCategory, AuditLog, Cents, DB, Group, ID, ISODate, LedgerE
 
 export const defaultSettings: Settings = {
   adminName: "Shaira",
-  adminEmail: "admin@shairaspaluwagan.test",
+  adminEmail: "admin@shairaspaluwagan.app",
   businessName: "Shaira's Paluwagan and Benta Slot",
   businessContact: "0917 000 0000",
   businessEmail: "hello@shairaspaluwagan.test",

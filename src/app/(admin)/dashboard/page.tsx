@@ -149,7 +149,9 @@ export default function DashboardPage() {
           value={formatPeso(view.stats.collections.amt)}
           sub={
             <div>
-              <span>{periodLabel} · {pct}% of {formatPeso(view.expected)} due</span>
+              <span>
+                {periodLabel}: {formatPeso(view.collected)} of {formatPeso(view.expected)} due collected ({pct}%)
+              </span>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
                 <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
               </div>

@@ -106,7 +106,7 @@ export function ReleasePayoutModal({ open, onClose, presetPayoutId }: { open: bo
                 <button
                   key={p.id}
                   onClick={() => setPayoutId(p.id)}
-                  className="flex w-full items-center gap-3 border-b border-line px-3 py-2.5 text-left transition last:border-0 hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none"
+                  className="flex w-full items-center gap-3 border-b border-line px-3 py-2.5 text-left transition last:border-0 hover:bg-primary-50 focus-visible:bg-slate-50 focus-visible:outline-none"
                 >
                   <Avatar name={idx.person.get(s.holderId!)!.fullName} size="sm" />
                   <span className="min-w-0 flex-1">
@@ -138,7 +138,7 @@ export function ReleasePayoutModal({ open, onClose, presetPayoutId }: { open: bo
                 )}
               </div>
               <div className="text-right">
-                <p className="text-xs text-muted">Scheduled</p>
+                <p className="text-xs text-muted">Payout amount</p>
                 <p className="num font-medium">{formatPeso(ctx.po.scheduledAmount)}</p>
               </div>
             </div>

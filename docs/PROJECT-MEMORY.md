@@ -127,7 +127,18 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
 - Record ids now include a random part (the old ones could repeat after ~17 hours, which matters once data is stored)
 - Saves are queued one at a time; a save refused because another window saved first is retried once on fresh data
 - A buyer's member page no longer shows the seller's payment status on a bought slot
-- Service worker cache version bumped to `mbh-v3`
+- Service worker cache version bumped to `mbh-v3` (now `mbh-v4`)
+
+## Changes made 2026-12-14 (full system check)
+
+- Loading screen (`src/components/pwa/splash.tsx`) shows real progress: `loadDb()` reports steps and record pages, the store exposes `progress`, and the Admin layout keeps the screen up until the bar fills, then fades into the app. Progress indicators keep moving even with "reduce motion" turned on
+- Stronger hover effects: buttons (blue tint and slight lift), clickable cards, table rows, tabs, sidebar items
+- Fixed: pop-up forms moved the cursor back to the first field whenever the page re-rendered (typing could land in the wrong box)
+- Fixed: two payments from the same person, same amount, same day were flagged as duplicates even with different reference numbers
+- Dashboard Collections card now says "₱X of ₱Y due collected (Z%)" instead of mixing two totals
+- Form labels are linked to their inputs (`Field` in `primitives.tsx`)
+- Default Admin email is admin@shairaspaluwagan.app (was a .test placeholder)
+- Tested end to end against an in-memory copy of the database (create group, members, payments, duplicates, payout, Benta Slot sale and reversal, void, archive/restore, settings, password, exports, notifications, reload, mobile); the live `apply_changes` was checked inside a rolled-back transaction
 
 ## Decisions made with the user
 

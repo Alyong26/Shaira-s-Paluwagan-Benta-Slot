@@ -150,7 +150,7 @@ export function SellSlotModal({
               {eligible.map((s) => {
                 const p = idx.payoutBySlot.get(s.id)!;
                 return (
-                  <button key={s.id} onClick={() => setSlotId(s.id)} className="flex w-full items-center gap-3 border-b border-line px-3 py-2.5 text-left transition last:border-0 hover:bg-slate-50">
+                  <button key={s.id} onClick={() => setSlotId(s.id)} className="flex w-full items-center gap-3 border-b border-line px-3 py-2.5 text-left transition last:border-0 hover:bg-primary-50">
                     <Avatar name={idx.person.get(s.holderId!)!.fullName} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm">{idx.person.get(s.holderId!)!.fullName}</span>

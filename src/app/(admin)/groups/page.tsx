@@ -99,7 +99,7 @@ export default function GroupsPage() {
             const pct = r.expected ? Math.round((r.collected / r.expected) * 100) : 0;
             return (
               <Link key={r.g.id} href={`/groups/${r.g.id}`} className="group block rounded-xl focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
-                <Card className="flex h-full flex-col p-5 transition duration-150 group-hover:border-slate-300 group-hover:shadow-md">
+                <Card className="flex h-full flex-col p-5 transition duration-200 ease-out group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-md">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-medium text-ink">{r.g.name}</p>

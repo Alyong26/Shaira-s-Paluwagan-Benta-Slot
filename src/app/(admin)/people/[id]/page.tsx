@@ -215,7 +215,7 @@ export default function PersonPage() {
                             return n;
                           })
                         }
-                        className="flex w-full items-center justify-between px-4 py-2.5 text-[13px] font-medium text-primary-700 hover:bg-slate-50"
+                        className="flex w-full items-center justify-between px-4 py-2.5 text-[13px] font-medium text-primary-700 hover:bg-primary-50"
                       >
                         Payment schedule ({mine.filter((c) => idx.cStatus.get(c.id) === "Paid").length} of {mine.length} paid)
                         <ChevronDown className={cn("size-4 transition-transform", schedOpen.has(sl.id) && "rotate-180")} />

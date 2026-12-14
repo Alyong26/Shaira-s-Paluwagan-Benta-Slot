@@ -72,7 +72,7 @@ export function PersonPicker({
                 onClick={() => onChange(p.id)}
                 className={cn(
                   "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
-                  sel ? "bg-primary-50" : "hover:bg-slate-50"
+                  sel ? "bg-primary-50" : "hover:bg-primary-50/60"
                 )}
               >
                 <Avatar name={p.fullName} size="sm" />

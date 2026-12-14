@@ -77,12 +77,12 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
           className={cn(
             "group relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150",
             "focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
-            active ? "bg-primary-50 font-medium text-primary-700" : "text-slate-600 hover:bg-slate-100 hover:text-ink",
+            active ? "bg-primary-50 font-medium text-primary-700" : "text-slate-600 hover:bg-primary-50/70 hover:text-primary-700",
             collapsed && "justify-center px-0"
           )}
         >
           {active && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary" aria-hidden />}
-          <Icon className={cn("size-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105", active ? "text-primary-700" : "text-slate-500")} strokeWidth={1.75} />
+          <Icon className={cn("size-[18px] shrink-0 transition-transform duration-150 group-hover:scale-110", active ? "text-primary-700" : "text-slate-500 group-hover:text-primary-700")} strokeWidth={1.75} />
           {!collapsed && <span className="leading-snug">{n.label}</span>}
           <NavBadge b={b} collapsed={collapsed} />
         </Link>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlowsProvider } from "@/components/flows/flows-provider";
 import { AppShell } from "@/components/layout/app-shell";
 import { SplashScreen } from "@/components/pwa/splash";
@@ -15,7 +15,9 @@ import { useStore } from "@/lib/store";
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const store = useStore();
   const router = useRouter();
-  const { session, load, logout, loadError } = store;
+  const { session, load, logout, loadError, progress } = store;
+  // Keep the loading screen up until its bar has filled and faded out
+  const [splashGone, setSplashGone] = useState(false);
   const timeoutMin = store.db?.settings.sessionTimeoutMinutes ?? 30;
   const last = useRef(0);
 
@@ -40,7 +42,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     };
   }, [session.status, timeoutMin, logout]);
 
-  if (session.status !== "in") return <SplashScreen label={session.status === "out" ? "Redirecting to sign in" : "Starting up"} />;
+  if (session.status !== "in") return <SplashScreen label={session.status === "out" ? "Redirecting to sign in" : "Checking your sign-in"} />;
 
   if (loadError && !store.db)
     return (
@@ -60,9 +62,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
     );
 
+  if (!store.db) return <SplashScreen label={progress.label} pct={progress.pct} />;
+
   return (
     <FlowsProvider>
       <AppShell>{children}</AppShell>
+      {!splashGone && <SplashScreen label="Ready" pct={100} done onDone={() => setSplashGone(true)} />}
     </FlowsProvider>
   );
 }
