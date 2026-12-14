@@ -49,7 +49,7 @@ export function ServiceWorker() {
 
   if (!waiting) return null;
   return (
-    <div className="no-print fixed inset-x-3 bottom-3 z-[65] flex animate-fade-up items-center gap-3 rounded-xl border border-line bg-white p-3 shadow-pop sm:left-auto sm:w-96">
+    <div className="no-print fixed inset-x-3 bottom-3 z-[65] flex animate-fade-up items-center gap-3 rounded-xl border border-line bg-card p-3 shadow-pop sm:left-auto sm:w-96">
       <RefreshCw className="size-5 text-primary-700" />
       <p className="flex-1 text-sm">An update is available.</p>
       <button

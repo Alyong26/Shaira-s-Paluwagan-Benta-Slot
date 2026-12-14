@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Callout, Field, Input } from "@/components/ui/primitives";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useStore } from "@/lib/store";
 
 export default function LoginPage() {
@@ -48,14 +49,15 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
+    <div className="relative flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
+      <ThemeToggle className="absolute top-3 right-3" />
       <div className="w-full max-w-sm animate-fade-up">
         <div className="mb-6 flex flex-col items-center text-center">
-          <Image src="/brand-logo.png" alt="Shaira's Paluwagan & Benta Slot" width={640} height={531} priority className="h-auto w-48" />
+          <Image src="/brand-logo.png" alt="Shaira's Paluwagan & Benta Slot" width={640} height={531} priority className="logo-plate h-auto w-48" />
           <h1 className="sr-only">Shaira&apos;s Paluwagan and Benta Slot</h1>
           <p className="mt-3 text-sm text-muted">Admin sign in</p>
         </div>
-        <form onSubmit={submit} className="rounded-2xl border border-line bg-white p-6 shadow-card" noValidate>
+        <form onSubmit={submit} className="rounded-2xl border border-line bg-card p-6 shadow-card" noValidate>
           {session.reason === "expired" && !error && (
             <Callout tone="warning" icon={AlertCircle} className="mb-4">
               Your session has expired. Please log in again to continue.

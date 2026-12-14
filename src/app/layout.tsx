@@ -3,6 +3,7 @@ import { Roboto } from "next/font/google";
 import { ServiceWorker } from "@/components/pwa/service-worker";
 import { ToastProvider } from "@/components/ui/toast";
 import { StoreProvider } from "@/lib/store";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const roboto = Roboto({
@@ -22,14 +23,21 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#55BCEB",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#55BCEB" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${roboto.variable} h-full antialiased`}>
+    <html lang="en" className={`${roboto.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Applies dark mode before the first paint (no white flash) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full">
         <ToastProvider>
           <StoreProvider>

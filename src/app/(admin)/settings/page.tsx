@@ -1,9 +1,10 @@
 "use client";
 
-import { AlertTriangle, Archive, ArchiveRestore, Download, FileJson, FileSpreadsheet, FileText, KeyRound, UserCog } from "lucide-react";
+import { AlertTriangle, Archive, ArchiveRestore, Download, FileJson, FileSpreadsheet, FileText, KeyRound, Palette, UserCog } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { ThemePicker } from "@/components/ui/theme-toggle";
 import { Button, Callout, Card, CardHeader, EmptyState, Field, Input, SearchInput, Table, Td, Th, Tr } from "@/components/ui/primitives";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { backupName, buildSheets, saveBlob, toCsvZip, toJsonBackup, toXlsx } from "@/lib/export";
@@ -124,6 +125,13 @@ export default function SettingsPage() {
         </form>
       </Card>
 
+      <Card className="mt-5 max-w-3xl">
+        <CardHeader title="Appearance" icon={Palette} />
+        <div className="p-4 sm:p-5">
+          <ThemePicker />
+          <p className="mt-3 text-xs text-muted">Saved on this device only. &ldquo;Match device&rdquo; follows your phone or computer setting.</p>
+        </div>
+      </Card>
       <ArchivedGroups />
       <ExportData />
     </div>

@@ -392,9 +392,9 @@ function Reports() {
 
 function SummaryRow({ items }: { items: [string, number, string?][] }) {
   return (
-    <div className="grid grid-cols-2 gap-px border-b border-line bg-line sm:grid-cols-4">
+    <div className={cn("grid grid-cols-2 gap-px border-b border-line bg-line", items.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
       {items.map(([l, v, cls]) => (
-        <div key={l} className="bg-white px-5 py-3">
+        <div key={l} className="bg-card px-5 py-3">
           <p className="text-xs text-muted">{l}</p>
           <p className={cn("num mt-0.5 text-lg font-medium", cls)}>{formatPeso(v)}</p>
         </div>

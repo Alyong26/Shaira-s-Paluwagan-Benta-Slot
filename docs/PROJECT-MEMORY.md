@@ -30,7 +30,7 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
 - Contribution statuses are only Paid, Unpaid and Overdue
 - Never store passwords or tokens in localStorage (the Supabase session is kept in sessionStorage)
 - Never cache financial data in the service worker
-- Keep the branding and logo
+- Keep the branding and logo (the user confirmed the light-blue button colour is fine)
 
 ## Sidebar (9 items)
 
@@ -139,6 +139,12 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
 - Form labels are linked to their inputs (`Field` in `primitives.tsx`)
 - Default Admin email is admin@shairaspaluwagan.app (was a .test placeholder)
 - Tested end to end against an in-memory copy of the database (create group, members, payments, duplicates, payout, Benta Slot sale and reversal, void, archive/restore, settings, password, exports, notifications, reload, mobile); the live `apply_changes` was checked inside a rolled-back transaction
+
+## Changes made 2026-12-14 (dark mode and live sync)
+
+- Dark mode: `src/lib/theme.ts` (choice in localStorage `mbh-theme`: light/dark/system; `THEME_SCRIPT` in `app/layout.tsx` sets the `dark` class before paint), `src/components/ui/theme-toggle.tsx` (top bar + login toggle, Settings > Appearance picker)
+- How dark mode works: colour tokens live in a plain `@theme` block (not `inline`) so `html.dark` in `globals.css` can swap them, including the slate/red/emerald/amber/violet/sky shades. Use `bg-card` (not `bg-white`) for surfaces; `dark:` variant is available. Print stays light
+- Live sync: the store checks `app_state.revision` every 20 s while visible and on focus/visibility/online; if another device saved, it reloads (inside the save queue) and shows an "Updated" toast. Not instant push: Supabase Realtime would need `app_state` added to the `supabase_realtime` publication
 
 ## Decisions made with the user
 

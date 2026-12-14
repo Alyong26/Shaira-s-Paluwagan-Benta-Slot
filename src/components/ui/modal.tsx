@@ -107,7 +107,7 @@ export function Modal({
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
       <div
-        className={cn("absolute inset-0 bg-slate-900/40 transition-opacity duration-150", closing ? "opacity-0" : "animate-fade-in")}
+        className={cn("absolute inset-0 bg-black/45 transition-opacity duration-150", closing ? "opacity-0" : "animate-fade-in")}
         onClick={() => !busy && onClose()}
         aria-hidden
       />
@@ -118,7 +118,7 @@ export function Modal({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-pop outline-none sm:rounded-2xl",
+          "relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-card shadow-pop outline-none sm:rounded-2xl",
           width,
           closing ? "translate-y-2 scale-[0.98] opacity-0 transition duration-150" : "animate-scale-in"
         )}

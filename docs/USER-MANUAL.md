@@ -18,6 +18,10 @@ Good to know:
 
 **The loading screen:** right after you sign in, a loading screen shows the logo, a progress bar with the percentage, and three steps (**Sign in → Load records → Prepare dashboard**). Each step gets a green check when it is done. When the bar reaches 100%, the dashboard appears. If loading fails, you see **Try again** and **Sign out** buttons instead.
 
+**Dark mode:** tap the sun/moon button at the top right (also on the sign-in page) to switch between light and dark. In **Settings > Appearance** you can choose **Light**, **Dark** or **Match device** (follows your phone or computer setting; this is the default). The choice is saved on each device separately.
+
+**Using two devices:** you can keep the website open on your phone and computer at the same time. Changes saved on one device show up on the other automatically within about 20 seconds, or right away when you switch back to that tab. A small **Updated** message tells you when this happens.
+
 **Install it like an app (optional):** On your phone, open the website and choose **Add to Home Screen** (iPhone: Share button; Android: browser menu).
 
 ---
@@ -219,6 +223,7 @@ Every action is recorded with its date and time: sign-ins, payments, voids, payo
 |---|---|
 | "You are offline" | Check your internet, then try again. |
 | "Your data was changed in another window or device" | The newest data has loaded. Check it and do the action again. |
+| Screen too dark or too bright | Tap the sun/moon button at the top, or choose in **Settings > Appearance**. |
 | "Session expired" | Sign in again. |
 | Forgot password | Ask your developer to reset it in Supabase (Authentication > Users). |
 | Website says it could not load data | Tap **Try again**. If it keeps happening, the free database may be paused: open the Supabase dashboard and restore the project. |

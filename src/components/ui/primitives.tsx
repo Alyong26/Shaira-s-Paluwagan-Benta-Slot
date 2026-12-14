@@ -12,10 +12,10 @@ type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-white shadow-sm enabled:hover:bg-primary-600 enabled:hover:shadow-md enabled:hover:shadow-primary/30 [a&]:hover:bg-primary-600 [a&]:hover:shadow-md",
-  secondary: "bg-white text-ink border border-line enabled:hover:bg-primary-50 enabled:hover:border-primary/40 enabled:hover:text-primary-700 [a&]:hover:bg-primary-50 [a&]:hover:border-primary/40 [a&]:hover:text-primary-700",
+  secondary: "bg-card text-ink border border-line enabled:hover:bg-primary-50 enabled:hover:border-primary/40 enabled:hover:text-primary-700 [a&]:hover:bg-primary-50 [a&]:hover:border-primary/40 [a&]:hover:text-primary-700",
   ghost: "text-ink enabled:hover:bg-slate-100 [a&]:hover:bg-slate-100",
   danger: "bg-red-600 text-white shadow-sm enabled:hover:bg-red-700 enabled:hover:shadow-md enabled:hover:shadow-red-600/30",
-  "outline-danger": "bg-white text-red-600 border border-red-200 enabled:hover:bg-red-50 enabled:hover:border-red-300",
+  "outline-danger": "bg-card text-red-600 border border-red-200 enabled:hover:bg-red-50 enabled:hover:border-red-300",
 };
 const sizes: Record<Size, string> = {
   sm: "h-8 px-3 text-[13px] gap-1.5",
@@ -267,7 +267,7 @@ export function Field({
 }
 
 const inputBase =
-  "w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-slate-400 transition duration-150 " +
+  "w-full rounded-lg border border-line bg-card px-3 text-sm text-ink placeholder:text-slate-400 transition duration-150 " +
   "hover:border-slate-300 focus:border-primary focus:ring-3 focus:ring-primary/20 focus:outline-none disabled:bg-slate-50 disabled:text-muted";
 
 export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(function Input(

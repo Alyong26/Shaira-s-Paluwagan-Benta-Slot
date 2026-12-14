@@ -211,7 +211,7 @@ function Benta() {
 
 function Record({ title, dir, amount, note }: { title: string; dir: "in" | "out"; amount: number | null; note: string }) {
   return (
-    <div className="rounded-lg border border-line bg-white p-3">
+    <div className="rounded-lg border border-line bg-card p-3">
       <p className="text-xs text-muted">{title}</p>
       <p className={cn("num mt-1 text-sm font-medium", amount === null ? "text-slate-400" : dir === "in" ? "text-emerald-700" : "text-red-600")}>
         {amount === null ? "—" : `${dir === "in" ? "+" : "−"}${formatPeso(amount)}`}

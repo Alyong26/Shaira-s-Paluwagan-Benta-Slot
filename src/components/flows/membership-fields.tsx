@@ -93,7 +93,7 @@ export function MembershipFields({
             {showDates && (
               <ol className="scroll-thin mt-2 flex max-h-36 animate-fade-in flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-line bg-slate-50/60 p-2">
                 {calc.dueDates.map((d, i) => (
-                  <li key={d + i} className="rounded-md border border-line bg-white px-2 py-0.5 text-xs text-ink">
+                  <li key={d + i} className="rounded-md border border-line bg-card px-2 py-0.5 text-xs text-ink">
                     <span className="num text-muted">{i + 1}.</span> {formatDateShort(d)}
                   </li>
                 ))}

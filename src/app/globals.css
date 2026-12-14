@@ -1,7 +1,14 @@
 @import "tailwindcss";
 
+/* Dark mode follows the "dark" class on <html> (set before the page paints, see layout.tsx) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Font comes from next/font, so it is inlined. Colours stay as variables so dark mode can swap them. */
 @theme inline {
   --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme {
 
   --color-canvas: #f8fafc;
   --color-card: #ffffff;
@@ -69,6 +76,110 @@ html,
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
+}
+html {
+  color-scheme: light;
+}
+
+/*
+ * DARK MODE
+ * The app's colours all come from theme variables, so dark mode swaps the
+ * variables instead of every class: surfaces get dark, text gets light, and
+ * the pale status tints (e.g. bg-red-50) become deep tints while the strong
+ * status text (e.g. text-red-700) becomes a bright, readable shade.
+ * Screen only: printouts stay light.
+ */
+@media screen {
+  html.dark {
+    color-scheme: dark;
+    --color-canvas: #0b1220;
+    --color-card: #111a2b;
+    --color-ink: #e6eaf0;
+    --color-muted: #9aa5b5;
+    --color-line: #243149;
+    --color-primary-50: #0e2738;
+    --color-primary-100: #123247;
+    --color-primary-700: #7fd3f5;
+    --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.35), 0 1px 3px 0 rgb(0 0 0 / 0.25);
+    --shadow-pop: 0 14px 34px -8px rgb(0 0 0 / 0.6);
+
+    --color-slate-50: #152034;
+    --color-slate-100: #1b2740;
+    --color-slate-200: #26344f;
+    --color-slate-300: #34445f;
+    --color-slate-400: #66758c;
+    --color-slate-500: #8b98ab;
+    --color-slate-600: #a9b4c4;
+    --color-slate-700: #c7d0dc;
+    --color-slate-800: #dde3ea;
+    --color-slate-900: #f1f5f9;
+
+    --color-red-50: #2a1418;
+    --color-red-100: #3a1a1f;
+    --color-red-200: #5c2730;
+    --color-red-300: #7a3240;
+    --color-red-600: #f26b6b;
+    --color-red-700: #f58a8a;
+    --color-red-800: #f8a5a5;
+    --color-red-900: #fbc4c4;
+
+    --color-emerald-50: #0d2a22;
+    --color-emerald-100: #11362c;
+    --color-emerald-200: #1d4d3e;
+    --color-emerald-600: #34d399;
+    --color-emerald-700: #4ade9f;
+    --color-emerald-900: #a7f3d0;
+    --color-green-700: #4ade80;
+
+    --color-amber-50: #2b2211;
+    --color-amber-100: #3a2d13;
+    --color-amber-200: #5a4419;
+    --color-amber-600: #fbbf24;
+    --color-amber-800: #fcd34d;
+    --color-amber-900: #fde68a;
+    --color-amber-950: #fef3c7;
+
+    --color-violet-50: #1f1a3a;
+    --color-violet-100: #2a2250;
+    --color-violet-200: #3d3270;
+    --color-violet-600: #a78bfa;
+    --color-violet-700: #b9a3fb;
+
+    --color-sky-50: #0e2738;
+    --color-sky-100: #123247;
+    --color-sky-200: #1d4763;
+    --color-sky-600: #38bdf8;
+    --color-sky-700: #7dd3fc;
+    --color-sky-900: #bae6fd;
+
+    --color-blue-50: #121f3d;
+    --color-blue-200: #253a6b;
+    --color-blue-700: #93b4fd;
+    --color-teal-100: #0f3330;
+    --color-teal-700: #5eead4;
+    --color-rose-100: #3a1622;
+    --color-rose-700: #fda4b8;
+  }
+  html.dark .skeleton {
+    background: #1a2538;
+  }
+  html.dark .skeleton::after {
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+  }
+  html.dark .scroll-thin {
+    scrollbar-color: #34445f transparent;
+  }
+  html.dark img.logo-plate {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 0.5rem 0.75rem;
+  }
+}
+
+/* Smooth switch between light and dark */
+html.theme-switching,
+html.theme-switching * {
+  transition: background-color 250ms ease, border-color 250ms ease, color 250ms ease !important;
 }
 
 body {

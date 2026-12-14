@@ -200,6 +200,41 @@ function useStoreValue() {
 
   const idx = useMemo<Index | null>(() => (db ? buildIndex(db, today) : null), [db, today]);
 
+  /* ------------------------------------------------------ live sync --- */
+  // Picks up changes saved from another device or tab: checks the revision
+  // number every 20 seconds while the page is visible, and right away when
+  // you come back to the tab. Reloads only when nothing is being saved here.
+  const hasDb = db !== null;
+  const lastSync = useRef(0);
+  useEffect(() => {
+    if (!hasDb) return;
+    let stop = false;
+    const check = async () => {
+      if (stop || document.hidden || !navigator.onLine || busy.current.size || !ref.current) return;
+      if (Date.now() - lastSync.current < 5_000) return;
+      lastSync.current = Date.now();
+      const r = await supabase().from("app_state").select("revision").eq("id", 1).single();
+      if (r.error || stop || Number(r.data.revision) === revision.current || busy.current.size) return;
+      await serial(async () => {
+        if (busy.current.size) return;
+        await reload();
+        toast.push({ kind: "info", title: "Updated", description: "Changes made on another device were loaded." });
+      }).catch(() => undefined);
+    };
+    const t = setInterval(check, 20_000);
+    const onVisible = () => !document.hidden && check();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    window.addEventListener("online", onVisible);
+    return () => {
+      stop = true;
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+      window.removeEventListener("online", onVisible);
+    };
+  }, [hasDb, serial, reload, toast]);
+
   /* ----------------------------------------------------------- run action --- */
   const run = useCallback(
     async (lockKey: string, fn: (d: DB, ix: Index) => Outcome, opts: { silentErrorCodes?: string[] } = {}): Promise<Result> => {

@@ -336,7 +336,7 @@ function CollectionGrid({ groupId }: { groupId: ID }) {
         <table className="border-separate border-spacing-1 text-xs">
           <thead>
             <tr>
-              <th className="sticky left-0 bg-white pr-2 text-left font-normal text-muted">Slot</th>
+              <th className="sticky left-0 bg-card pr-2 text-left font-normal text-muted">Slot</th>
               {periods.map((d, i) => (
                 <th key={d} className="num w-7 font-normal text-muted" title={formatDate(d)}>
                   {i + 1}
@@ -349,7 +349,7 @@ function CollectionGrid({ groupId }: { groupId: ID }) {
               const cs = idx.contributionsBySlot.get(s.id) ?? [];
               return (
                 <tr key={s.id}>
-                  <td className="sticky left-0 max-w-36 truncate bg-white pr-2 text-ink">
+                  <td className="sticky left-0 max-w-36 truncate bg-card pr-2 text-ink">
                     {s.position}. {s.holderId ? idx.person.get(s.holderId)?.fullName : "—"}
                   </td>
                   {periods.map((d, i) => {

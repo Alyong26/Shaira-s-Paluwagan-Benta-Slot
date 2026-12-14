@@ -19,6 +19,7 @@ import { cn } from "@/lib/format";
 import { useData, useStore } from "@/lib/store";
 import { Avatar, Button } from "@/components/ui/primitives";
 import { Sk } from "@/components/ui/skeleton";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { isActive, nav, type NavItem, type NavKey } from "./nav";
 
 function useBadges() {
@@ -49,7 +50,7 @@ function NavBadge({ b, collapsed }: { b: { n: number; tone: "red" | "amber" | "s
   if (!b) return null;
   const tone = b.tone === "red" ? "bg-red-500 text-white" : b.tone === "amber" ? "bg-amber-400 text-amber-950" : "bg-primary text-white";
   return collapsed ? (
-    <span className={cn("absolute top-1.5 right-1.5 size-2 rounded-full ring-2 ring-white", tone)} aria-label={`${b.n} items need attention`} />
+    <span className={cn("absolute top-1.5 right-1.5 size-2 rounded-full ring-2 ring-card", tone)} aria-label={`${b.n} items need attention`} />
   ) : (
     <span className={cn("num ml-auto min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-medium", tone)} aria-label={`${b.n} items need attention`}>
       {b.n > 99 ? "99+" : b.n}
@@ -96,8 +97,8 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
         <Image src="/brand-mark.png" alt="" width={203} height={256} className="h-9 w-auto shrink-0" priority />
         {!collapsed && (
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-[15px] font-bold tracking-wide text-[#213A6E]">SHAIRA&apos;S</p>
-            <p className="truncate text-[12px] text-[#00619F]">Paluwagan &amp; Benta Slot</p>
+            <p className="truncate text-[15px] font-bold tracking-wide text-[#213A6E] dark:text-[#e0f2fe]">SHAIRA&apos;S</p>
+            <p className="truncate text-[12px] text-[#00619F] dark:text-[#7dd3fc]">Paluwagan &amp; Benta Slot</p>
           </div>
         )}
       </div>
@@ -190,14 +191,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "no-print fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-white transition-[width] duration-200 ease-out lg:block",
+          "no-print fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-card transition-[width] duration-200 ease-out lg:block",
           collapsed ? "w-[72px]" : "w-64"
         )}
       >
         <SidebarContent collapsed={collapsed} />
         <button
           onClick={toggle}
-          className="absolute top-[22px] -right-3 inline-flex size-6 items-center justify-center rounded-full border border-line bg-white text-muted shadow-sm transition hover:text-ink focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+          className="absolute top-[22px] -right-3 inline-flex size-6 items-center justify-center rounded-full border border-line bg-card text-muted shadow-sm transition hover:text-ink focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? <ChevronsRight className="size-3.5" /> : <ChevronsLeft className="size-3.5" />}
@@ -207,8 +208,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile drawer */}
       {drawer && (
         <div className="no-print fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 animate-fade-in bg-slate-900/40" onClick={() => setDrawer(false)} aria-hidden />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] animate-drawer-in bg-white shadow-pop" aria-label="Navigation">
+          <div className="absolute inset-0 animate-fade-in bg-black/45" onClick={() => setDrawer(false)} aria-hidden />
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] animate-drawer-in bg-card shadow-pop" aria-label="Navigation">
             <button onClick={() => setDrawer(false)} className="absolute top-4 right-3 z-10 rounded-lg p-1.5 text-muted hover:bg-slate-100" aria-label="Close menu">
               <X className="size-5" />
             </button>
@@ -218,12 +219,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div className={cn("flex min-h-dvh flex-col transition-[padding] duration-200 ease-out", collapsed ? "lg:pl-[72px]" : "lg:pl-64")}>
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-white/90 px-3 backdrop-blur sm:px-5">
+        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-card/90 px-3 backdrop-blur sm:px-5">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu">
             <Menu className="size-5" />
           </Button>
           <div className="flex-1" />
           <OnlineIndicator />
+          <ThemeToggle />
           <Link
             href="/notifications"
             className={cn(

@@ -47,7 +47,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (loadError && !store.db)
     return (
       <div className="flex min-h-dvh items-center justify-center bg-canvas px-4">
-        <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 text-center shadow-card">
+        <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 text-center shadow-card">
           <h1 className="text-lg font-medium">Could not load your data</h1>
           <p className="mt-2 text-sm text-muted">{loadError}</p>
           <div className="mt-5 flex justify-center gap-2">
