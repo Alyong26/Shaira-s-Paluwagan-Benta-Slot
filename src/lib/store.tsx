@@ -210,14 +210,22 @@ function useStoreValue() {
   useEffect(() => {
     if (!hasDb) return;
     let stop = false;
-    const check = async () => {
-      if (stop || document.hidden || !navigator.onLine || busy.current.size || !ref.current) return;
-      if (Date.now() - lastSync.current < 5_000) return;
-      lastSync.current = Date.now();
-      const r = await supabase().from("app_state").select("revision").eq("id", 1).single();
-      if (r.error || stop || Number(r.data.revision) === revision.current || busy.current.size) return;
+    const check = async (knownRevision?: number) => {
+      if (stop || !navigator.onLine || busy.current.size || !ref.current) return;
+      if (knownRevision === undefined) {
+        // timer / tab focus: ask the server (at most every 5 seconds)
+        if (document.hidden || Date.now() - lastSync.current < 5_000) return;
+        lastSync.current = Date.now();
+        const r = await supabase().from("app_state").select("revision").eq("id", 1).single();
+        if (r.error) return;
+        knownRevision = Number(r.data.revision);
+      }
+      // never go backwards, and skip our own saves (already applied here)
+      if (stop || knownRevision <= revision.current || busy.current.size) return;
+      const target = knownRevision;
       await serial(async () => {
-        if (busy.current.size) return;
+        // a queued earlier reload may already have brought us up to date
+        if (busy.current.size || target <= revision.current) return;
         await reload();
         toast.push({ kind: "info", title: "Updated", description: "Changes made on another device were loaded." });
       }).catch(() => undefined);
@@ -227,17 +235,17 @@ function useStoreValue() {
     try {
       channel = supabase()
         .channel("app-state-sync")
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_state" }, () => {
-          lastSync.current = 0;
-          // let this device's own save finish first
-          setTimeout(check, 400);
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_state" }, (payload) => {
+          // the event carries the new revision, so no extra request is needed
+          const rev = Number((payload.new as { revision?: number } | undefined)?.revision);
+          check(Number.isFinite(rev) && rev > 0 ? rev : undefined);
         })
         .subscribe();
     } catch {
       /* the timer below still keeps data fresh */
     }
     // Backup: a regular check, in case the live connection drops.
-    const t = setInterval(check, 30_000);
+    const t = setInterval(() => check(), 30_000);
     const onVisible = () => !document.hidden && check();
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
