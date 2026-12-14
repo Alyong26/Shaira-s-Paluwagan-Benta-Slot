@@ -4,7 +4,7 @@ Admin-only web app for running paluwagan (rotating savings) groups and Benta Slo
 Only the Admin signs in. Members and buyers never log in; they send proof of payment through Messenger and the Admin records it.
 
 - **Handover (start here):** [`docs/HANDOVER.md`](docs/HANDOVER.md)
-- **User manual:** [`docs/USER-MANUAL.md`](docs/USER-MANUAL.md)
+- **User manual:** [`docs/USER-MANUAL.md`](docs/USER-MANUAL.md) (printable: [`docs/Shairas-Paluwagan-User-Manual.pdf`](docs/Shairas-Paluwagan-User-Manual.pdf))
 - **System memory / how it works:** [`docs/PROJECT-MEMORY.md`](docs/PROJECT-MEMORY.md)
 
 ## Tech
