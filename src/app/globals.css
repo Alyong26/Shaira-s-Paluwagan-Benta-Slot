@@ -80,6 +80,13 @@ body {
 html {
   color-scheme: light;
 }
+/* Phones: never let a wide table or toast widen the page (browsers then zoom
+   the whole page out and pop-ups open off-screen). Wide tables scroll inside
+   their own box instead. */
+html,
+body {
+  overflow-x: clip;
+}
 
 /*
  * DARK MODE

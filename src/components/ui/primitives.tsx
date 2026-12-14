@@ -267,7 +267,7 @@ export function Field({
 }
 
 const inputBase =
-  "w-full rounded-lg border border-line bg-card px-3 text-sm text-ink placeholder:text-slate-400 transition duration-150 " +
+  "w-full rounded-lg border border-line bg-card px-3 text-base text-ink sm:text-sm placeholder:text-slate-400 transition duration-150 " +
   "hover:border-slate-300 focus:border-primary focus:ring-3 focus:ring-primary/20 focus:outline-none disabled:bg-slate-50 disabled:text-muted";
 
 export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(function Input(

@@ -4,7 +4,7 @@
  * - NEVER caches HTML of Admin pages, API / auth responses or financial data.
  * - Page navigations go to the network; when offline, the offline page is shown.
  */
-const VERSION = "mbh-v4";
+const VERSION = "mbh-v5";
 const STATIC_CACHE = `${VERSION}-static`;
 const PRECACHE = ["/offline", "/pwa/icon-192.png", "/pwa/icon-512.png", "/brand-mark.png", "/brand-logo.png", "/manifest.webmanifest"];
 

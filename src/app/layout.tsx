@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   applicationName: "Shaira's Paluwagan and Benta Slot",
   appleWebApp: { capable: true, title: "Shaira's", statusBarStyle: "default" },
   robots: { index: false, follow: false },
-  icons: { apple: "/pwa/apple-180.png" },
+  // Icons come from the files in src/app: favicon.ico (browser tab), icon.png and apple-icon.png (home screen)
 };
 
 export const viewport: Viewport = {

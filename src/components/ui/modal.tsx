@@ -74,6 +74,11 @@ export function Modal({
     const t = setTimeout(() => {
       // Never move the cursor if the user already clicked into a field
       if (panel.current?.contains(document.activeElement)) return;
+      // On phones and tablets, don't pop the keyboard up by itself: focus the dialog only
+      if (window.matchMedia("(pointer: coarse)").matches) {
+        panel.current?.focus();
+        return;
+      }
       const el = panel.current?.querySelector<HTMLElement>("[data-autofocus], input:not([type=hidden]):not([disabled]), select, textarea, button:not([data-close])");
       (el ?? panel.current)?.focus();
     }, 30);

@@ -162,6 +162,14 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
 - One Admin account is shared by several people at the same time. Sign-out (manual and the 30-minute idle timeout) uses `signOut({ scope: "local" })` so it never ends the other people's sessions
 - Vercel functions run in `sin1` (Singapore, `vercel.json`), next to the Supabase database
 
+## Icons, PWA and phones (2026-12-14)
+
+- Browser tab icon: `src/app/favicon.ico` (16–64 px) and `src/app/icon.png`; home screen: `src/app/apple-icon.png`, `public/pwa/*` (logo on white, maskable keeps the logo in the safe zone). Do not set `metadata.icons` in `layout.tsx`: it replaces the file icons and the tab shows a globe
+- Form fields use 16px text on phones (`text-base sm:text-sm`), otherwise iPhone Safari zooms into every field
+- Pop-ups do not auto-focus a field on touch screens (no keyboard jumping up)
+- `html, body { overflow-x: clip }`: a wide table could make phones widen and zoom out the group page, so pop-ups opened off-screen
+- Chrome installability check passes; service worker cache `mbh-v5`
+
 ## Decisions made with the user
 
 - Seller keeps paying after a sale; buyer "receives clean" (confirmed from the client chat)

@@ -54,7 +54,6 @@ export function PersonPicker({
           placeholder="Search by name"
           className="rounded-b-none border-0 pl-9 focus:ring-0"
           aria-label="Search people"
-          autoFocus={autoFocus}
           data-autofocus={autoFocus || undefined}
         />
       </div>
