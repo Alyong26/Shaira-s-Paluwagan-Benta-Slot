@@ -39,9 +39,12 @@ jobs:
           exit 1
 
       - name: Ping the website
-        run: curl -s -o /dev/null -w "Website: HTTP %{http_code}\n" https://shairas-paluwagan.vercel.app/login
+        run: |
+          curl -s -o /dev/null -w "Website: HTTP %{http_code}\n" https://shairas-paluwagan.vercel.app/login
 
       - name: Keep this schedule switched on
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-alive.yml/enable" && echo "Schedule kept on"
+        run: |
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-alive.yml/enable"
+          echo "Schedule kept on"
