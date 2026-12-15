@@ -1,6 +1,6 @@
 # Complete System Memory: Shaira's Paluwagan and Benta Slot
 
-One document with everything about this system: what it is, the accounts, the code, the database, every screen and button, every process with its rules and calculations, operations, testing, history and decisions. Last updated 2026-12-15.
+One document with everything about this system: what it is, the accounts, the code, the database, every screen and button, every process with its rules and calculations, operations, testing, history and decisions. Last updated 2026-12-15 (six simpler flows).
 
 > Credentials are never written here (the repository is public). The Admin password lives only in Supabase Auth.
 
@@ -102,11 +102,12 @@ src/
       group-form.tsx        Create Paluwagan Group
       person-form.tsx       Add Member / Edit member (with optional group join)
       membership-fields.tsx Group + date joined + calculated position/payout preview
-      join-group.tsx        Add to a Group
+      join-group.tsx        Add to a Group (from a member's page)
+      group-add-member.tsx  Add Member from a group (group fixed; pick a person or type a new one in the same pop-up)
       person-picker.tsx     Searchable person list (with "Add a new person")
-      record-payment.tsx    Approve Payment (form + modal)
+      record-payment.tsx    Approve Payment (form + modal) and QuickApproveModal (Approve on a list row)
       release-payout.tsx    Release Payout
-      benta.tsx             Sell a Slot, Finish sale, Mark Seller Paid, Reverse Transfer
+      benta.tsx             Sell a Slot, Finish sale, Gave seller ₱X, Reverse Transfer
     payments-table.tsx      Payment history table with Void (+ warnings)
     copy-reminder.tsx       "Copy reminder" button (Messenger message)
     ui/primitives.tsx       Button, Card, StatCard, Field (auto-linked labels), Input/Select/Textarea/MoneyInput, Badge, Tabs, Table, Callout…
@@ -132,7 +133,7 @@ src/
     seed.ts                 Default settings, empty database, sample data (dev only)
     use-list.ts             Pagination helper
 public/
-  sw.js                     Service worker (cache "mbh-v5"): static assets + offline page only, never data
+  sw.js                     Service worker (cache "mbh-v6"): static assets + offline page only, never data
   pwa/                      Home-screen icons (192, 512, maskable 512, apple 180)
   brand-logo.png, brand-mark.png, logo.png
 supabase/
@@ -220,8 +221,8 @@ All money is **integer centavos** (₱1.00 = 100) and shown with `formatPeso`. D
 |---|---|---|---|
 | 1 | Overview / Dashboard | /dashboard | |
 | 2 | Paluwagan Management | /groups, /groups/[id], /payouts | red: payouts with no recipient (group errors) |
-| 3 | Member Management | /people, /people/[id] | amber: active people with incomplete records |
-| 4 | Benta Slot Management | /benta-slot, /buyers | amber: reserved sales + sellers not yet paid |
+| 3 | Member Management | /people, /people/[id] | amber: active people with no contact number |
+| 4 | Benta Slot Management | /benta-slot, /buyers | amber: reserved sales + sellers not yet given the money |
 | 5 | Payment Approvals | /payments, /payment-history | red: number of overdue contributions |
 | 6 | Collections and Financial Reports | /reports | |
 | 7 | Activity Log | /activity-log | |
@@ -231,7 +232,7 @@ All money is **integer centavos** (₱1.00 = 100) and shown with `formatPeso`. D
 - **Section tabs:** Paluwagan Management (Groups · Payout Schedule), Benta Slot Management (Slot Sales · Buyers), Payment Approvals (Approve Payments · Payment History).
 - **Top bar:** menu button (phones), Online/Offline badge, sun/moon theme toggle, bell with unread count (pulses on new critical alerts).
 - **Sidebar footer:** Admin name and sign-out arrow. Desktop sidebar can be collapsed («); phones use a slide-in drawer.
-- **Quick actions available from anywhere** (dashboard buttons and other pages): Add Member, Create Paluwagan Group, Release Payout, Sell a Slot, Approve Payment.
+- **Quick actions** (dashboard buttons and other pages): Add Member, Create Paluwagan Group, Release Payout (lists only Due/Delayed payouts), Sell a Slot, Approve Payment (pop-up from the dashboard and member page; on the Payment Approvals page use the inline form or Approve on a list row).
 
 ## 10. Every screen
 
@@ -244,19 +245,19 @@ Total Registered Members · Total Active Paluwagan Members · Total Paluwagan Gr
 
 **Paluwagan Management > Groups** — search, status tabs, group cards (members, payout amount, collected to date, payouts released, progress), Create Paluwagan Group.
 
-**Group page** — status, members · contribution · dates; buttons Edit details, Archive (or Restore), Add Member; cards Members, Payout amount, Collected vs expected to date, Payouts released; facts (periods, frequency, total per member, expected collections); tabs **Members & payouts** (position, member, payout date/amount, paid, balance, next due/overdue, payout status, Benta Slot status, Remove / Sell / Release) and **Collection grid** (member × period paid/unpaid/overdue).
+**Group page** — status, members · contribution · dates; buttons Edit details, Archive (or Restore), Add Member (one pop-up: group fixed, pick a person or "Add a new person" typed in the same pop-up, Date Joined today, one save); cards Members, Payout amount, Collected vs expected to date, Payouts released; facts (periods, frequency, total per member, expected collections); tabs **Members & payouts** (position, member, payout date/amount, paid, balance, next due/overdue, payout status, Benta Slot status, Remove / Sell / Release — Release only when Due or Delayed, otherwise "Releases on [date]") and **Collection grid** (member × period paid/unpaid/overdue).
 
-**Paluwagan Management > Payout Schedule** — filter by group/status (Scheduled, Due in 7 days, Delayed, Released), cards (contributions collected, payouts released), per-group member list with Add/Remove member, Release and Void release.
+**Paluwagan Management > Payout Schedule** — filter by group/status (Scheduled, Due in 7 days, Delayed, Released), cards (contributions collected, payouts released), per-group member list with Add member (same one-pop-up flow) / Remove member, Release payout (only Due/Delayed; otherwise "Releases on [date]") and Void release.
 
-**Member Management** — search, filter by group and status (Active/Inactive/All), Overdue only; table Name (⚠ incomplete), Tags (Member/Buyer), Slots held, Paid, Balance, Next due, Status; Export CSV; Add Member.
+**Member Management** — search, filter by group and status (Active/Inactive/All), Overdue only; table Name (⚠ = no contact number), Tags (Member/Buyer), Slots held, Paid, Balance, Next due, Status; Export CSV; Add Member.
 
-**Member page** — badges, Registered date; buttons Edit, Add to a Group, Mark inactive/active, Delete (only with no records), Copy reminder (when something is due), Approve Payment; incomplete-record warning; cards Total paid, Remaining balance, Overdue, Next due; Details; Paluwagan groups joined (contribution, schedule, payment status, total paid, remaining, payout position, payment schedule); tabs Contributions, Payment history, Payouts received, Benta Slot.
+**Member page** — badges, Registered date; buttons Edit, Add to a Group, Mark inactive/active, Delete (only with no records), Copy reminder (when something is due), Approve Payment; warning when there is no contact number; cards Total paid, Remaining balance, Overdue, Next due; Details; Paluwagan groups joined (contribution, schedule, payment status, total paid, remaining, payout position, payment schedule); tabs Contributions, Payment history, Payouts received, Benta Slot.
 
-**Benta Slot Management > Slot Sales** — cards Available, Reserved, Transferred, Seller proceeds to pay; tabs Needs action / status tabs / Cancelled; each sale shows seller → buyer, price, payout and date, with Add buyer / Record buyer payment / Cancel / Mark Seller Paid / Release payout / Reverse; expandable "Four separate money records" (buyer's purchase, seller proceeds, seller contributions, payout to buyer).
+**Benta Slot Management > Slot Sales** — cards Available, Reserved, Transferred, Money to give sellers; tabs Needs action / Cancelled; each sale shows seller → buyer, price, payout and date, badge "Seller not yet given the money" and the line "Send the buyer's payment of ₱X to [seller], then click Gave seller ₱X." until done, with Add buyer / Record buyer payment / Cancel / Gave seller ₱X / Release payout (only Due/Delayed, else "Releases on [date]") / Reverse; expandable "Four separate money records" (buyer's purchase, seller proceeds, seller contributions, payout to buyer).
 
 **Benta Slot Management > Buyers** — search, sale status filter, cards (total buyers, slots bought, reserved, paid for slots), table buyer, slot bought, seller, price, payout, status.
 
-**Payment Approvals > Approve Payments** — Approve Payment button (pop-up) and an inline form; right side tabs **Overdue** and **Unpaid · due in 14 days** with group filter; each row has 💬 Copy reminder and Approve (pre-fills the form).
+**Payment Approvals > Approve Payments** — inline "Approve a payment" form (no pop-up button at the top); right side tabs **Overdue** and **Unpaid · due in 14 days** with group filter; each row has 💬 Copy reminder and **Approve**, which opens a small pop-up: member, group, position, period and due date as text, Amount (pre-filled), Date (today), Method (GCash), Reference, button "Approve ₱X"; closes on success and the row leaves the list.
 
 **Payment Approvals > Payment History** — filters date range, group, method, type (Contribution/Slot purchase), status (Paid/Voided), search; table with Void.
 
@@ -281,12 +282,14 @@ Total Registered Members · Total Active Paluwagan Members · Total Paluwagan Gr
 
 ### Members
 - Full name required (2–80), PH mobile format if given (`09xx xxx xxxx` / `+639…`), notes ≤ 500.
+- Add Member from a group page or Payout Schedule: one pop-up, group fixed; pick an existing person or type a new one (name, contact, optional Messenger/address/notes); Date Joined defaults to today. A new person is created and joined in **one save** with **one** Activity Log entry.
 - New members take the **next position**. Joining an Open or Active group is allowed; Completed is not. Date joined cannot be in the future. Late joiners owe the missed periods (Overdue).
 - Remove from group only with no payments, no released payout and no sale on that slot. Delete a person only with no records at all; otherwise Mark inactive (inactive people cannot join groups or buy).
 - Duplicate name warning when adding.
+- **Incomplete record = no contact number** (Messenger name is optional and never flags a record).
 
 ### Payments (approval is one step)
-- Pick member → group → period; amount fills in. Date cannot be in the future. Methods: GCash, Bank transfer, Cash, Other.
+- Inline form: pick member → group → period; amount fills in. Or click **Approve** on an Overdue/Unpaid row: small pop-up with the period filled in, "Approve ₱X". Date cannot be in the future. Methods: GCash, Bank transfer, Cash, Other.
 - Partial payments are off: amount must equal the period's remaining balance. Over-payment blocked.
 - A Paid period cannot be paid again ("A payment for this contribution period has already been recorded…").
 - Duplicate guard: same reference number, **or** same person + same amount + same day when either payment has no reference → "Possible duplicate payment" with "Approve anyway" (which also logs a warning notification).
@@ -295,7 +298,7 @@ Total Registered Members · Total Active Paluwagan Members · Total Paluwagan Gr
 - **Copy reminder**: message listing every period overdue or due today (or the next one), with the total.
 
 ### Payouts
-- Release Payout: choose payout (or Release on a row); amount pre-filled with the full payout; button shows the amount.
+- Release Payout: offered only for **Due** (payout date today or within 7 days) or **Delayed** payouts; Scheduled ones show "Releases on [date]". Choose payout (or Release on a row); amount pre-filled with the full payout; button shows the amount. (The store's own checks are unchanged.)
 - Always released **in full**. If the recipient still owes, a note shows how much; collect separately.
 - Blocked: already released (logs a critical notification), archived group, no holder, open sale on the slot, future date, amount not equal to the payout (logs an error notification).
 - Saves: release, ledger "Payout out", audit; a Transferred sale on that slot becomes **Completed**.
@@ -306,7 +309,7 @@ Total Registered Members · Total Active Paluwagan Members · Total Paluwagan Gr
 - Eligible slot: has a holder; payout not released and date in the future; group Active; never sold before; no other pending sale; seller has no unpaid contributions due before today on that slot.
 - Price > ₱0 and ≤ payout.
 - Sell a Slot (one form): no buyer → **List as Available**; buyer not paid → **Reserve for buyer**; buyer paid (ticked by default) → **Sell slot** (transfer happens at once); optional "I already gave [seller] the money" → seller proceeds recorded too. All-or-nothing.
-- Later: Add buyer (listed), Record buyer payment (reserved, amount must equal price), Mark Seller Paid, Cancel (listed/reserved, reason).
+- Later: Add buyer (listed), Record buyer payment (reserved, amount must equal price), **Gave seller ₱X** (after you send the buyer's payment to the seller), Cancel (listed/reserved, reason).
 - Transfer: buyer payment (kind slot_purchase), ledger "Slot purchase in", slot holder → buyer, sale Transferred.
 - Reverse Transfer (before payout released): reason, refund to buyer and amount returned by seller pre-filled ("Change amounts"), button unlocks after a **5-second countdown**; ledger Refund out / Adjustment in; holder back to seller; sale Cancelled (reversed). If the seller was already paid, the returned amount must be > 0.
 - A completed sale leaves "Needs action" once the seller is paid.
@@ -325,7 +328,7 @@ Every money movement is a ledger line. Totals skip voided lines and the adjustme
 
 ## 13. Notifications
 
-Derived (clear by themselves when fixed): Contribution overdue (per member and slot) · Payout due today / Upcoming payout · Payout delayed · Payout with no assigned recipient · Reserved slot waiting for buyer payment · Seller proceeds not yet paid · Payout not pointing to the buyer (critical) · Incomplete person record · Possible duplicate person · Time to download a backup (after 30 days without a backup, monthly).
+Derived (clear by themselves when fixed): Contribution overdue (per member and slot) · Payout due today / Upcoming payout · Payout delayed · Payout with no assigned recipient · Reserved slot waiting for buyer payment · Seller not yet given the money ("Send it, then click Gave seller ₱X") · Payout not pointing to the buyer (critical) · Incomplete person record (only when the contact number is missing) · Possible duplicate person · Time to download a backup (after 30 days without a backup, monthly).
 
 Logged events (need "Done"): Possible duplicate payment recorded · Attempt to release a payout twice (critical) · Payout amount mismatch · Attempt to sell an already sold slot / Duplicate transfer attempt (critical).
 
@@ -333,7 +336,7 @@ Settings switches: notifyOverdue, notifyPayouts. Archived groups produce none. "
 
 ## 14. Activity Log
 
-Every action is recorded with time, admin label, category, member/group, amount and before/after: sign-in, failed sign-in, sign-out (incl. "Session expired after inactivity"), create/edit/delete people, group create/edit/archive/restore, member added/removed, payment approved/voided, payout released/voided, slot listed/reserved/transferred/seller paid/cancelled/reversed, notifications acknowledged/resolved, settings, password change, backup downloaded. All actions show the same Admin name (shared account; per-device names were declined).
+Every action is recorded with time, admin label, category, member/group, amount and before/after: sign-in, failed sign-in, sign-out (incl. "Session expired after inactivity"), create/edit/delete people, group create/edit/archive/restore, member added/removed, payment approved/voided, payout released/voided, slot listed/reserved/transferred/"Gave seller the money"/cancelled/reversed; "Added member X to G at position N" is one entry for a new person added from a group, notifications acknowledged/resolved, settings, password change, backup downloaded. All actions show the same Admin name (shared account; per-device names were declined).
 
 ## 15. Reports and exports
 
@@ -384,6 +387,7 @@ Every action is recorded with time, admin label, category, member/group, amount 
 | 3714106 | Faster live sync (revision from the event) |
 | 1ac15bb | Shared account: local sign-out; Vercel functions in Singapore |
 | ca3233e | Tab icon fix, sharper app icons, phone fixes (16px fields, no auto keyboard, no page widening) |
+| (this change) | Six simpler flows: one-pop-up Add Member from a group, incomplete = no contact number, "Gave seller ₱X", quick Approve pop-up from the lists, Release only when due, single approve path on Payment Approvals |
 
 ## 20. Decisions made with the user
 

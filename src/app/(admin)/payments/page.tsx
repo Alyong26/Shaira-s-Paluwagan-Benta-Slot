@@ -3,10 +3,10 @@
 import { BadgeCheck, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { CopyReminderButton } from "@/components/copy-reminder";
 import { useFlows } from "@/components/flows/flows-provider";
-import { ApprovePaymentForm } from "@/components/flows/record-payment";
+import { ApprovePaymentForm, QuickApproveModal } from "@/components/flows/record-payment";
 import { Avatar, Button, Card, CardHeader, EmptyState, PageHeader, Pagination, Select, StatusBadge, Table, Tabs, Td, Th, Tr } from "@/components/ui/primitives";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { remainingOn } from "@/lib/domain";
@@ -34,8 +34,8 @@ function PaymentApprovals() {
   const tab: Tab = params.get("tab") === "due" ? "due" : "overdue";
   const setTab = (t: Tab) => router.replace(`/payments?tab=${t}`, { scroll: false });
   const [group, setGroup] = useState("all");
-  const [preset, setPreset] = useState<{ personId?: ID; contributionId?: ID; n: number }>({ n: 0 });
-  const formRef = useRef<HTMLDivElement>(null);
+  // "Approve" on a row opens a small pop-up with that period filled in
+  const [quick, setQuick] = useState<ID | null>(null);
 
   const lists = useMemo(() => {
     if (!data) return null;
@@ -52,32 +52,20 @@ function PaymentApprovals() {
   if (!data || !lists) return <PageSkeleton cards={0} cols={7} />;
   const { db, idx, today } = data;
 
-  const approveRow = (personId: ID, contributionId: ID) => {
-    setPreset((p) => ({ personId, contributionId, n: p.n + 1 }));
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
   return (
     <div>
       <PageHeader
         title="Payment Approvals"
         description="Members send their proof of payment through Messenger. When you see the money in your account, approve it here in one step."
-        actions={
-          <>
-            <Button icon={BadgeCheck} onClick={() => flows.recordPayment()}>
-              Approve Payment
-            </Button>
-          </>
-        }
       />
       <SectionTabs section="payments" />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
-        <div ref={formRef} className="scroll-mt-20 xl:col-span-2">
+        <div className="xl:col-span-2">
           <Card className="xl:sticky xl:top-20">
             <CardHeader title="Approve a payment" icon={BadgeCheck} description="Search the member, pick the group and period, then approve." />
             <div className="p-4 sm:p-5">
-              <ApprovePaymentForm key={preset.n} presetPersonId={preset.personId} presetContributionId={preset.contributionId} onAddPerson={() => flows.addPerson()} />
+              <ApprovePaymentForm onAddPerson={() => flows.addPerson()} />
             </div>
           </Card>
         </div>
@@ -150,7 +138,7 @@ function PaymentApprovals() {
                         </Td>
                         <Td align="right" className="whitespace-nowrap">
                           <span className="mr-1.5 inline-block align-middle"><CopyReminderButton personId={p.id} size="sm" iconOnly /></span>
-                          <Button size="sm" variant="secondary" icon={BadgeCheck} onClick={() => approveRow(p.id, c.id)}>
+                          <Button size="sm" variant="secondary" icon={BadgeCheck} onClick={() => setQuick(c.id)}>
                             Approve
                           </Button>
                         </Td>
@@ -164,6 +152,7 @@ function PaymentApprovals() {
           )}
         </Card>
       </div>
+      <QuickApproveModal contributionId={quick} onClose={() => setQuick(null)} />
     </div>
   );
 }

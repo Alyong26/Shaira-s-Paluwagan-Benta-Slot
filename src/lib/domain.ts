@@ -3,7 +3,7 @@
  * When the backend is built these rules move to the server unchanged;
  * the UI keeps using them only for previews.
  */
-import { addDays, addPeriods, daysBetween, formatDate } from "./format";
+import { addDays, addPeriods, daysBetween, formatDate, formatPeso } from "./format";
 import type {
   Alert,
   Cents,
@@ -220,7 +220,8 @@ export function buildIndex(db: DB, today: ISODate): Index {
       overdueCount,
       overdueAmount,
       nextDue,
-      incomplete: !p.contactNumber.trim() || !p.messengerName.trim(),
+      // Only a missing contact number makes a record incomplete (Messenger name is optional)
+      incomplete: !p.contactNumber.trim(),
     });
   }
 
@@ -400,8 +401,8 @@ function deriveAlerts(db: DB, idx: Index): Alert[] {
       out.push({
         key: `sale-proceeds:${sale.id}`,
         severity: "warning",
-        title: "Seller proceeds not yet paid",
-        description: `${name(sale.sellerId)} has not been paid the selling price for ${label}. Send it and click Mark Seller Paid.`,
+        title: "Seller not yet given the money",
+        description: `${name(sale.sellerId)} has not been given the buyer's payment of ${formatPeso(sale.price)} for ${label}. Send it, then click Gave seller ${formatPeso(sale.price)}.`,
         module: "Benta Slot",
         href: `/benta-slot?focus=${sale.id}`,
         recordLabel: label,
@@ -436,7 +437,7 @@ function deriveAlerts(db: DB, idx: Index): Alert[] {
         key: `person-incomplete:${p.id}`,
         severity: "warning",
         title: "Incomplete person record",
-        description: `${p.fullName} is missing ${[!p.contactNumber.trim() && "a contact number", !p.messengerName.trim() && "a Messenger name"].filter(Boolean).join(" and ")}. Add it so you can reach them about payments.`,
+        description: `${p.fullName} has no contact number. Add one so you can reach them about payments.`,
         module: "People",
         href: `/people/${p.id}`,
         recordLabel: p.fullName,

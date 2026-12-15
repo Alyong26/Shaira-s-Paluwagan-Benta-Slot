@@ -501,12 +501,18 @@ function useStoreValue() {
         createdAt: todayISO(),
       };
       d.people.push(p);
-      audit(d, "create", "Person", `Added member ${p.fullName}`, { entityId: p.id });
       if (join) {
         const { g, sl } = doJoin(d, p.id, join);
-        audit(d, "edit", "Group", `Assigned ${p.fullName} to ${g.name} position ${sl.position}`, { entityId: g.id, personId: p.id, after: { position: sl.position, person: p.fullName, joined: join.joinedAt } });
+        // one Activity Log entry for "new person + join group"
+        audit(d, "create", "Person", `Added member ${p.fullName} to ${g.name} at position ${sl.position}`, {
+          entityId: p.id,
+          personId: p.id,
+          groupId: g.id,
+          after: { position: sl.position, person: p.fullName, joined: join.joinedAt },
+        });
         return { ok: true, next: d, id: p.id, toast: { title: "Member added", description: `${p.fullName} joined ${g.name} at position ${sl.position}.` } };
       }
+      audit(d, "create", "Person", `Added member ${p.fullName}`, { entityId: p.id });
       return { ok: true, next: d, id: p.id, toast: { title: "Member added", description: `${p.fullName} is now in People.` } };
     });
 
@@ -1043,8 +1049,8 @@ function useStoreValue() {
         sourceType: "sale",
         sourceId: sale.id,
       });
-      audit(d, "seller_paid", "Slot sale", `Paid ${name(ix, sale.sellerId)} ${formatPeso(sale.price)} seller proceeds`, { entityId: sale.id });
-      return { ok: true, next: d, toast: { title: "Seller marked paid", description: `${formatPeso(sale.price)} to ${name(ix, sale.sellerId)}.` } };
+      audit(d, "seller_paid", "Slot sale", `Gave seller ${name(ix, sale.sellerId)} ${formatPeso(sale.price)} (the buyer's payment)`, { entityId: sale.id });
+      return { ok: true, next: d, toast: { title: "Seller given the money", description: `${formatPeso(sale.price)} to ${name(ix, sale.sellerId)}.` } };
     };
   const markSellerPaid = (saleId: ID, input: { date: ISODate; method: PaymentMethod; reference?: string }) => run(`sale:${saleId}`, sellerPaidBody(saleId, input));
 
@@ -1065,7 +1071,7 @@ function useStoreValue() {
     if (input.sellerPaid && (sale().status === "Transferred" || sale().status === "Completed") && !sale().sellerPaid) {
       const paid = sellerPaidBody(saleId, input.sellerPaid)(d, buildIndex(d, todayISO()));
       if (!paid.ok) return { ...paid, next: undefined };
-      last = last?.ok ? { ...last, next: d, toast: { title: "Slot sold", description: `${last.toast?.description ?? ""} Seller proceeds paid.`.trim() } } : paid;
+      last = last?.ok ? { ...last, next: d, toast: { title: "Slot sold", description: `${last.toast?.description ?? ""} Seller given the money.`.trim() } } : paid;
     }
     if (!last) return fail("Nothing to save.");
     return last.ok ? { ...last, id: saleId } : last;

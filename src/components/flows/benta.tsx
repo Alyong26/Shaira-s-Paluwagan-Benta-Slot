@@ -378,8 +378,8 @@ export function SellerPaidModal({ sale, onClose }: { sale: SlotSale | null; onCl
       onClose={onClose}
       busy={busy}
       icon={HandCoins}
-      title="Mark Seller Paid"
-      description={sale ? `You gave ${formatPeso(sale.price)} to ${seller?.fullName}.` : undefined}
+      title={sale ? `Gave seller ${formatPeso(sale.price)}` : "Gave seller"}
+      description={sale ? <span>Record that you sent the buyer&apos;s payment of {formatPeso(sale.price)} to {seller?.fullName}.</span> : undefined}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={busy}>
@@ -396,7 +396,7 @@ export function SellerPaidModal({ sale, onClose }: { sale: SlotSale | null; onCl
               if (r.ok) onClose();
             }}
           >
-            Mark Seller Paid
+            {sale ? `Gave seller ${formatPeso(sale.price)}` : "Gave seller"}
           </Button>
         </>
       }

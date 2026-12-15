@@ -33,7 +33,7 @@ const actionLabel: Partial<Record<AuditAction, string>> = {
   list: "Listed slot",
   reserve: "Reserved for buyer",
   transfer: "Sold and transferred",
-  seller_paid: "Paid seller",
+  seller_paid: "Gave seller the money",
   cancel: "Cancelled",
   archive: "Archived",
   reverse: "Reversed transfer",

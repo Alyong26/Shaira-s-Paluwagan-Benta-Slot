@@ -60,7 +60,7 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
 - Member page shows their groups, balances, payment history, payouts and Benta Slot sales
 
 ### Payments
-- Approve Payment: pick member, group, period; amount fills in; one click saves it as Paid
+- Approve Payment: pick member, group, period; amount fills in; one click saves it as Paid. From the Overdue/Unpaid list, "Approve" opens a small pop-up with the period already filled in
 - Duplicate payments are warned about before saving
 
 ### Payouts
@@ -74,7 +74,7 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
   - No buyer: List as Available
   - Buyer, not paid: Reserve for buyer
   - Buyer paid: Sell slot (transfer happens at once)
-- A listed slot has "Add buyer"; a reserved slot has "Record buyer payment"; later "Mark Seller Paid"
+- A listed slot has "Add buyer"; a reserved slot has "Record buyer payment"; later "Gave seller ₱X"
 - Reverse Transfer: type a reason, amounts are pre-filled (Change amounts link), button unlocks after a 5-second countdown
 - Completed sales disappear from the Benta Slot page once the seller is paid. If the seller is still unpaid, the sale stays under "Needs action"
 
@@ -169,6 +169,17 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
 - Pop-ups do not auto-focus a field on touch screens (no keyboard jumping up)
 - `html, body { overflow-x: clip }`: a wide table could make phones widen and zoom out the group page, so pop-ups opened off-screen
 - Chrome installability check passes; service worker cache `mbh-v5`
+
+## Changes made 2026-12-15 (six simpler flows; screens and labels only)
+
+No database, `apply_changes`, money calculation or ledger changes.
+1. **Add Member from a group in one pop-up** (`src/components/flows/group-add-member.tsx`, used by the group page and Payout Schedule): group is fixed (`MembershipFields lockGroup`), pick a person or click "Add a new person" to type name/contact (+ optional Messenger/address/notes) in the same pop-up; Date Joined defaults to today. New person = one `addPerson(input, join)` save, one toast and now **one** Activity Log entry ("Added member X to G at position N"). Member Management's Add Member still has the optional group picker
+2. **Incomplete = no contact number only** (`domain.ts`): Messenger name no longer counts. Notification text, ⚠ marker (tooltip "No contact number"), member page warning and the Member Management badge follow it
+3. **"Mark Seller Paid" → "Gave seller ₱X"** (button and pop-up), reminder line under the sale card "Send the buyer's payment of ₱X to [seller], then click Gave seller ₱X.", badge "Seller not yet given the money", card "Money to give sellers", notification "Seller not yet given the money", Activity Log action "Gave seller the money". The Sell a Slot checkbox "I already gave [seller] the money" is unchanged
+4. **Approve from the Overdue / Unpaid list in a small pop-up** (`QuickApproveModal` in `record-payment.tsx`): member/group/period shown as text, Amount (pre-filled), Date (today), Method (GCash), Reference, "Approve ₱X". Same validation and duplicate warning; closes on success and the row leaves the list
+5. **Release only when due**: the Release button shows only on Due (today or within 7 days) or Delayed payouts (group page, Payout Schedule, Benta Slot). Scheduled payouts show "Releases on [date]". The Release Payout picker lists only Due/Delayed (message when none). Store checks unchanged
+6. **Payment Approvals page**: the top "Approve Payment" pop-up button was removed; the inline "Approve a payment" form stays. Dashboard and member page still open the pop-up
+- Service worker cache `mbh-v6`
 
 ## Decisions made with the user
 

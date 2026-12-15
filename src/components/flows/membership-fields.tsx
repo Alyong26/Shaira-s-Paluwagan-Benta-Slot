@@ -24,6 +24,7 @@ export function MembershipFields({
   errors = {},
   personId,
   allowNone = false,
+  lockGroup = false,
 }: {
   value: MembershipValue;
   onChange: (v: MembershipValue) => void;
@@ -32,6 +33,7 @@ export function MembershipFields({
   personId?: ID;
   /** Add Member may leave the group empty (e.g. a buyer-only record) */
   allowNone?: boolean;
+  lockGroup?: boolean;
 }) {
   const data = useData();
   const [showDates, setShowDates] = useState(false);
@@ -55,6 +57,7 @@ export function MembershipFields({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      {lockGroup ? null : (
       <Field label="Paluwagan Group" required={!allowNone} error={errors.groupId} className="sm:col-span-2">
         <Select
           value={value.groupId}
@@ -71,6 +74,7 @@ export function MembershipFields({
           ))}
         </Select>
       </Field>
+      )}
 
       {g && calc && (
         <>

@@ -98,7 +98,7 @@ export default function PersonPage() {
 
       {s.incomplete && (
         <Callout tone="warning" icon={AlertTriangle} className="mb-4" title="Incomplete record">
-          Missing {[!p.contactNumber && "contact number", !p.messengerName && "Messenger name"].filter(Boolean).join(" and ")}. Edit the record so you can reach them about payments.
+          No contact number. Edit the record so you can reach them about payments.
         </Callout>
       )}
 
@@ -118,7 +118,7 @@ export default function PersonPage() {
               items={[
                 { label: "Member's Full Name", value: p.fullName },
                 { label: "Contact Number", value: p.contactNumber || <span className="text-amber-600">Not provided</span> },
-                { label: "Messenger name", value: p.messengerName || <span className="text-amber-600">Not provided</span> },
+                { label: "Messenger name", value: p.messengerName || <span className="text-muted">Not provided</span> },
                 { label: "Address", value: p.address || "—" },
                 { label: "Notes", value: p.notes || "—" },
               ]}

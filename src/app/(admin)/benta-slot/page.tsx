@@ -72,11 +72,11 @@ function Benta() {
         <StatCard label="Reserved" icon={UserCheck} tone="amber" value={view.count("Reserved")} />
         <StatCard label="Transferred" icon={ArrowLeftRight} tone="violet" value={view.count("Transferred")} />
         <StatCard
-          label="Seller proceeds to pay"
+          label="Money to give sellers"
           icon={HandCoins}
           tone={view.pending.length ? "red" : "gray"}
           value={formatPeso(view.pending.reduce((a, s) => a + s.price, 0))}
-          sub={`${view.pending.length} seller(s) not yet paid`}
+          sub={`${view.pending.length} seller(s) not yet given the money`}
         />
       </div>
 
@@ -117,7 +117,7 @@ function Benta() {
                             {g.name} · position {s.position}
                           </span>
                           <StatusBadge status={sale.status} />
-                          {(sale.status === "Transferred" || sale.status === "Completed") && !sale.sellerPaid && <Badge tone="amber">Seller not yet paid</Badge>}
+                          {(sale.status === "Transferred" || sale.status === "Completed") && !sale.sellerPaid && <Badge tone="amber">Seller not yet given the money</Badge>}
                           {sale.reversed && <Badge tone="red">Reversed</Badge>}
                         </p>
                         <p className="mt-0.5 truncate text-[13px] text-muted">
@@ -143,13 +143,16 @@ function Benta() {
                       )}
                       {(sale.status === "Transferred" || sale.status === "Completed") && !sale.sellerPaid && (
                         <Button size="sm" icon={BadgeCheck} onClick={() => setSellerPaid(sale)}>
-                          Mark Seller Paid
+                          Gave seller {formatPeso(sale.price)}
                         </Button>
                       )}
-                      {sale.status === "Transferred" && !po.release && idx.pStatus.get(po.id) !== "Scheduled" && (
+                      {sale.status === "Transferred" && !po.release && (idx.pStatus.get(po.id) === "Due" || idx.pStatus.get(po.id) === "Delayed") && (
                         <Button size="sm" variant="secondary" icon={Send} onClick={() => flows.releasePayout(po.id)}>
                           Release payout
                         </Button>
+                      )}
+                      {sale.status === "Transferred" && !po.release && idx.pStatus.get(po.id) === "Scheduled" && (
+                        <span className="self-center text-xs whitespace-nowrap text-muted">Releases on {formatDate(po.scheduledDate)}</span>
                       )}
                       {sale.status === "Transferred" && (
                         <Button size="sm" variant="outline-danger" icon={RotateCcw} onClick={() => setReverse(sale)}>
@@ -158,6 +161,11 @@ function Benta() {
                       )}
                     </div>
                   </div>
+                  {(sale.status === "Transferred" || sale.status === "Completed") && !sale.sellerPaid && (
+                    <p className="-mt-1 px-4 pb-3 pl-11 text-[13px] text-amber-700 sm:px-5 sm:pl-12">
+                      Send the buyer&apos;s payment of {formatPeso(sale.price)} to {seller.fullName}, then click Gave seller {formatPeso(sale.price)}.
+                    </p>
+                  )}
                   {expanded && (
                     <div className="animate-fade-in border-t border-line bg-slate-50/50 px-4 py-4 sm:px-5">
                       {preview.length > 0 && (
@@ -168,7 +176,7 @@ function Benta() {
                       <p className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">Four separate money records</p>
                       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         <Record title="1 · Buyer's slot purchase" dir="in" amount={purchase && !purchase.voided ? purchase.amount : null} note={purchase ? `${formatDate(purchase.dateReceived)} · ${purchase.method}${purchase.reference ? ` · ${purchase.reference}` : ""}` : "Not yet received"} />
-                        <Record title="2 · Seller proceeds" dir="out" amount={sale.sellerPaid ? sale.price : null} note={sale.sellerPaid ? `Paid ${formatDate(sale.sellerPaid.date)} · ${sale.sellerPaid.method}` : sale.status === "Transferred" || sale.status === "Completed" ? "Not yet paid" : "After transfer"} />
+                        <Record title="2 · Seller proceeds" dir="out" amount={sale.sellerPaid ? sale.price : null} note={sale.sellerPaid ? `Given ${formatDate(sale.sellerPaid.date)} · ${sale.sellerPaid.method}` : sale.status === "Transferred" || sale.status === "Completed" ? "Not yet given" : "After transfer"} />
                         <Record title="3 · Seller contributions" dir="in" amount={buyer && sellerContribs.length ? sellerContribPaid : null} note={sellerContribs.length ? `${formatPeso(sellerOwes)} still owed by seller` : "After transfer"} />
                         <Record title="4 · Payout to buyer" dir="out" amount={po.release && po.release.recipientId === sale.buyerId ? po.release.amount : null} note={po.release ? `Released ${formatDate(po.release.date)}` : `Scheduled ${formatDate(po.scheduledDate)}`} />
                       </div>

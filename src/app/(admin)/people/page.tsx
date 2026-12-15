@@ -116,7 +116,7 @@ export default function PeoplePage() {
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-1.5 truncate text-sm text-ink">
                           {p.fullName}
-                          {s.incomplete && <AlertTriangle className="size-3.5 text-amber-500" aria-label="Incomplete record" />}
+                          {s.incomplete && <span title="No contact number" className="inline-flex"><AlertTriangle className="size-3.5 text-amber-500" aria-label="No contact number" /></span>}
                         </p>
                         <p className="num text-xs text-muted">
                           Balance {formatPeso(s.balance)} · next {formatDate(s.nextDue)}
@@ -162,7 +162,7 @@ export default function PeoplePage() {
                             <div className="min-w-0">
                               <Link href={`/people/${p.id}`} className="flex items-center gap-1.5 text-ink hover:text-primary-700" onClick={(e) => e.stopPropagation()}>
                                 {p.fullName}
-                                {s.incomplete && <AlertTriangle className="size-3.5 text-amber-500" aria-label="Incomplete record" />}
+                                {s.incomplete && <span title="No contact number" className="inline-flex"><AlertTriangle className="size-3.5 text-amber-500" aria-label="No contact number" /></span>}
                               </Link>
                               <p className="text-xs text-muted">{p.contactNumber || <span className="text-amber-600">No contact number</span>}</p>
                             </div>

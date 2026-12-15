@@ -54,7 +54,8 @@ export function ReleasePayoutModal({ open, onClose, presetPayoutId }: { open: bo
   if (!data) return null;
   const { db, idx, actions } = data;
   const candidates = db.payouts
-    .filter((p) => !p.release && idx.slot.get(p.slotId)?.holderId && !idx.group.get(p.groupId)?.archived)
+    // only payouts that are due (within 7 days or today) or delayed can be released
+    .filter((p) => !p.release && idx.slot.get(p.slotId)?.holderId && !idx.group.get(p.groupId)?.archived && (idx.pStatus.get(p.id) === "Due" || idx.pStatus.get(p.id) === "Delayed"))
     .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))
     .slice(0, 30);
   const cents = parsePeso(amount);
@@ -98,6 +99,9 @@ export function ReleasePayoutModal({ open, onClose, presetPayoutId }: { open: bo
     >
       {!payoutId ? (
         <Field label="Choose the payout" required>
+          {candidates.length === 0 ? (
+            <Callout tone="info">No payout is due right now. Payouts can be released from 7 days before their payout date.</Callout>
+          ) : (
           <div className="scroll-thin max-h-80 overflow-y-auto rounded-lg border border-line">
             {candidates.map((p) => {
               const s = idx.slot.get(p.slotId)!;
@@ -123,6 +127,7 @@ export function ReleasePayoutModal({ open, onClose, presetPayoutId }: { open: bo
               );
             })}
           </div>
+          )}
         </Field>
       ) : ctx ? (
           <div className="space-y-4">

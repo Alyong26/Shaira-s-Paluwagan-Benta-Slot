@@ -286,3 +286,144 @@ export function RecordPaymentModal({ open, onClose, presetPersonId, onAddPerson 
     </Modal>
   );
 }
+
+/**
+ * "Approve" on a row of the Overdue / Unpaid list: the member, group and period
+ * are already known and shown as text. Same rules as the full form (amount
+ * must match, no future date, duplicate warning).
+ */
+export function QuickApproveModal({ contributionId, onClose }: { contributionId: ID | null; onClose: () => void }) {
+  const data = useData();
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(todayISO());
+  const [method, setMethod] = useState<PaymentMethod>("GCash");
+  const [reference, setReference] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState<string | null>(null);
+
+  const c = data && contributionId ? data.db.contributions.find((x) => x.id === contributionId) : undefined;
+  const owed = data && c ? remainingOn(data.idx, c) : 0;
+
+  /* eslint-disable react-hooks/set-state-in-effect -- fill in when opened */
+  useEffect(() => {
+    if (!contributionId) return;
+    setAmount(owed ? centsToInput(owed) : "");
+    setDate(todayISO());
+    setMethod("GCash");
+    setReference("");
+    setErrors({});
+    setServerError(null);
+    setDuplicate(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contributionId]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  if (!data) return null;
+  const { db, idx, actions } = data;
+  const person = c?.payerId ? idx.person.get(c.payerId) : undefined;
+  const group = c ? idx.group.get(c.groupId) : undefined;
+  const slot = c ? idx.slot.get(c.slotId) : undefined;
+  const status = c ? idx.cStatus.get(c.id) : undefined;
+  const cents = parsePeso(amount);
+
+  function validate() {
+    const e: Record<string, string> = {};
+    if (cents === null || cents <= 0) e.amount = "Enter the amount received, e.g. 1000 or 1,000.00.";
+    else if (cents > owed) e.amount = `More than this period's balance (${formatPeso(owed)}).`;
+    else if (cents < owed && !db.settings.allowPartial) e.amount = `Enter the full ${formatPeso(owed)} for this period.`;
+    if (!date) e.date = "Enter the date received.";
+    else if (date > todayISO()) e.date = "The date cannot be in the future.";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  }
+
+  async function approve(allowDuplicate = false) {
+    if (!c || !person || cents === null || !validate()) return;
+    setBusy(true);
+    setServerError(null);
+    const r = await actions.recordPayment({ personId: person.id, contributionIds: [c.id], amount: cents, date, method, reference, allowDuplicate });
+    setBusy(false);
+    if (r.ok) onClose();
+    else if (r.code === "duplicate") setDuplicate(r.error);
+    else setServerError(r.error);
+  }
+
+  const label = `Approve ${formatPeso(cents && cents > 0 ? cents : owed)}`;
+  return (
+    <Modal
+      open={!!c}
+      onClose={onClose}
+      busy={busy}
+      icon={BadgeCheck}
+      title="Approve Payment"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          {duplicate ? (
+            <Button variant="danger" onClick={() => approve(true)} loading={busy} loadingText="Approving…">
+              Approve anyway
+            </Button>
+          ) : (
+            <Button icon={BadgeCheck} onClick={() => approve(false)} loading={busy} loadingText="Approving…">
+              {label}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {c && person && group && slot && (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            approve(!!duplicate);
+          }}
+        >
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-slate-50/60 p-3.5">
+            <Avatar name={person.fullName} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-ink">{person.fullName}</p>
+              <p className="text-xs text-muted">
+                {group.name} · position {slot.position} · period {c.period} · due {formatDate(c.dueDate)}
+                {status === "Overdue" && <span className="text-red-600"> · overdue</span>}
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Amount" required error={errors.amount}>
+              <MoneyInput value={amount} onChange={(e) => setAmount(e.target.value)} invalid={!!errors.amount} />
+            </Field>
+            <Field label="Date" required error={errors.date}>
+              <Input type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} invalid={!!errors.date} />
+            </Field>
+            <Field label="Payment Method" required>
+              <Select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+                {db.settings.paymentMethods.map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Reference Number">
+              <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="e.g. 1012 345 678" maxLength={60} />
+            </Field>
+          </div>
+          {duplicate && (
+            <Callout tone="warning" icon={AlertTriangle} title="Possible duplicate payment">
+              {duplicate} Only choose “Approve anyway” if you have confirmed that both payments really arrived.
+            </Callout>
+          )}
+          {serverError && (
+            <Callout tone="error" icon={AlertTriangle} title="Payment not approved">
+              {serverError}
+            </Callout>
+          )}
+          <button type="submit" hidden />
+        </form>
+      )}
+    </Modal>
+  );
+}

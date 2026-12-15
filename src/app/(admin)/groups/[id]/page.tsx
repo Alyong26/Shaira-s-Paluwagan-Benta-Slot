@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useFlows } from "@/components/flows/flows-provider";
-import { PersonPicker } from "@/components/flows/person-picker";
+import { GroupAddMemberModal } from "@/components/flows/group-add-member";
 import { ConfirmDialog, Modal } from "@/components/ui/modal";
 import { Avatar, Badge, Button, Callout, Card, DL, EmptyState, Field, Input, PageHeader, StatCard, StatusBadge, Table, Tabs, Td, Textarea, Th, Tr } from "@/components/ui/primitives";
 import { PageSkeleton } from "@/components/ui/skeleton";
@@ -23,8 +23,6 @@ export default function GroupPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("slots");
   const [assign, setAssign] = useState(false);
-  const [assignee, setAssignee] = useState<ID | null>(null);
-  const [assignBusy, setAssignBusy] = useState(false);
   const [unassign, setUnassign] = useState<Slot | null>(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
@@ -75,7 +73,6 @@ export default function GroupPage() {
   const archived = !!g.archived;
   const canAdd = !archived && st !== "Completed" && st !== "Full";
   const pct = view.expected ? Math.round((Math.min(view.collected, view.expected) / view.expected) * 100) : 0;
-  const takenIds = view.slots.map((s) => s.holderId).filter(Boolean) as ID[];
 
   return (
     <div>
@@ -105,7 +102,7 @@ export default function GroupPage() {
                 Archive
               </Button>
               {canAdd && (
-                <Button icon={UserPlus} onClick={() => { setAssign(true); setAssignee(null); }}>
+                <Button icon={UserPlus} onClick={() => setAssign(true)}>
                   Add Member
                 </Button>
               )}
@@ -163,7 +160,7 @@ export default function GroupPage() {
           ]}
         />
         {tab === "slots" && view.slots.length === 0 ? (
-          <EmptyState icon={UsersRound} title="No members yet" action={canAdd ? <Button icon={UserPlus} onClick={() => { setAssign(true); setAssignee(null); }}>Add Member</Button> : undefined} />
+          <EmptyState icon={UsersRound} title="No members yet" action={canAdd ? <Button icon={UserPlus} onClick={() => setAssign(true)}>Add Member</Button> : undefined} />
         ) : tab === "slots" ? (
           <Table className="min-w-[900px]">
             <thead>
@@ -238,6 +235,9 @@ export default function GroupPage() {
                             Release
                           </Button>
                         )}
+                        {holder && !po.release && !archived && pst === "Scheduled" && (
+                          <span className="self-center text-xs whitespace-nowrap text-muted">Releases on {formatDate(po.scheduledDate)}</span>
+                        )}
                       </div>
                     </Td>
                   </Tr>
@@ -250,41 +250,8 @@ export default function GroupPage() {
         )}
       </Card>
 
-      {/* Assign slot */}
-      <Modal
-        open={assign}
-        onClose={() => setAssign(false)}
-        busy={assignBusy}
-        icon={UserPlus}
-        title={`Add Member to ${g.name} · position ${g.slotCount + 1}`}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setAssign(false)} disabled={assignBusy}>
-              Cancel
-            </Button>
-            <Button
-              disabled={!assignee}
-              loading={assignBusy}
-              loadingText="Assigning…"
-              onClick={async () => {
-                setAssignBusy(true);
-                const r = await actions.assignSlot(g.id, assignee!);
-                setAssignBusy(false);
-                if (r.ok) setAssign(false);
-              }}
-            >
-              Add Member
-            </Button>
-          </>
-        }
-      >
-        {assignee && takenIds.includes(assignee) && (
-          <Callout tone="warning" className="mb-3">
-            This person already holds a position in this group.
-          </Callout>
-        )}
-        <PersonPicker value={assignee} onChange={setAssignee} onCreateNew={() => flows.addPerson((newId) => setAssignee(newId))} autoFocus />
-      </Modal>
+      {/* Add Member: one pop-up, group already chosen, new person can be typed in here */}
+      <GroupAddMemberModal open={assign} onClose={() => setAssign(false)} groupId={g.id} />
 
       <ConfirmDialog
         open={!!unassign}

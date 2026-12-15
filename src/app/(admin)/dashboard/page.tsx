@@ -185,7 +185,7 @@ export default function DashboardPage() {
           href="/benta-slot"
           value={view.stats.occupied}
           sub={`${view.sale.Reserved} reserved · ${view.sale.Transferred} transferred`}
-          flag={view.sale.pending ? <Badge tone="amber" dot>{view.sale.pending} seller proceeds to pay</Badge> : undefined}
+          flag={view.sale.pending ? <Badge tone="amber" dot>{view.sale.pending} seller(s) not yet given the money</Badge> : undefined}
         />
       </div>
     </div>

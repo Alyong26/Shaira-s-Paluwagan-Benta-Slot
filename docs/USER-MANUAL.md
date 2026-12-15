@@ -83,9 +83,13 @@ There is no member limit. The system works out the rest by itself:
 
 If the name already exists, you get a warning so you don't make a duplicate by accident.
 
-### Add an existing person to a group
-- Open the group and click **Add Member**, then choose the person. **Or**
-- Open the person's page and use **Add to a Group**.
+### Add a member from a group page
+1. Open the group (or **Payout Schedule**, pick the group) and click **Add Member**. The group is already chosen.
+2. Search for an existing person and click their name, **or** click **Add a new person** and type the full name and contact number (Messenger name, address and notes are optional) in the same pop-up.
+3. **Date Joined** is today; change it if they joined earlier.
+4. Click **Add Member**. The person is created (if new) and added to the group in one step.
+
+You can also open a person's page and use **Add to a Group**.
 
 New members always take the **next payout position**. Each time a member is added or removed, the payout amount, number of periods and dates update automatically. Periods that are already paid and payouts that are already released never change.
 
@@ -103,13 +107,15 @@ Click any name to see their groups, balance, payment status, payment history, pa
 
 When a member sends proof of payment on Messenger:
 
-1. Go to **Payment Approvals**.
+1. Go to **Payment Approvals** and use the **Approve a payment** form.
 2. Choose the **Member** (you can search by name).
 3. Choose the **Paluwagan Group** and the **Contribution Period**. The amount fills in by itself.
 4. Check the **Date**, choose the **Payment Method** (GCash, Bank transfer, Cash, Other), and type the **Reference Number** if there is one.
 5. Click **Approve Payment**. It is saved as **Paid** right away.
 
-Shortcut: the list on the right shows every **Overdue** and upcoming **Unpaid** period. Click **Approve** on a row to fill in the form for you.
+**Quicker: approve from the list.** The list on the right shows every **Overdue** period and every **Unpaid** period due in the next 14 days. Click **Approve** on a row: a small pop-up opens with the member, group and period already filled in. Check the amount and date, pick the method (GCash is selected), add the reference number, and click **Approve ₱X**. The row disappears from the list.
+
+From the dashboard or a member's page, **Approve Payment** opens the same form as a pop-up.
 
 **Payment statuses:**
 - **Paid:** you approved the payment.
@@ -138,7 +144,7 @@ Open your Messenger chat with the member and paste it.
 
 ## 6. Releasing a payout
 
-1. Go to **Paluwagan Management > Payout Schedule** (or open the group) and click **Release** beside the member, or click **Release Payout** and choose one.
+1. Go to **Paluwagan Management > Payout Schedule** (or open the group) and click **Release** beside the member, or click **Release Payout** and choose one. The **Release** button appears only when a payout is **Due** (payout date today or within 7 days) or **Delayed**. Payouts further ahead show "Releases on [date]" instead.
 2. The **Amount sent** is filled in with the full payout. Check the **Date sent**, **Method** and **Reference number**.
 3. Click the button that shows the amount, for example **Release ₱3,000.00**.
 
@@ -175,7 +181,7 @@ A slot can be sold only if:
 ### Finish a sale later
 - A **listed** slot has **Add buyer**.
 - A **reserved** slot has **Record buyer payment**.
-- After the transfer, click **Mark Seller Paid** once you send the seller their money.
+- After the transfer, send the buyer's payment to the seller, then click **Gave seller ₱X** (X is the selling price). Until then the sale shows **Seller not yet given the money** and a reminder line: "Send the buyer's payment of ₱X to [seller], then click Gave seller ₱X."
 - **Cancel** removes a listed or reserved sale (type a reason).
 
 ### Reverse a transfer
@@ -194,7 +200,7 @@ The bell icon and the **Notifications** page list:
 - overdue contributions,
 - payouts due soon or delayed,
 - reserved slots waiting for payment and sellers not yet paid,
-- possible duplicates and incomplete member details (missing contact number or Messenger name).
+- possible duplicates and members with **no contact number** (a missing Messenger name is fine and does not raise a notification).
 
 Most notifications **clear by themselves** once the problem is fixed (for example, when the payment is approved). Click **Mark All as Read** to clear the red count. Event notifications (like a possible duplicate payment) have a **Done** button.
 

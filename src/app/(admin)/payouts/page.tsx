@@ -4,12 +4,12 @@ import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Ban, CalendarCheck2, Calend
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
+import { GroupAddMemberModal } from "@/components/flows/group-add-member";
 import { useFlows } from "@/components/flows/flows-provider";
-import { PersonPicker } from "@/components/flows/person-picker";
-import { ConfirmDialog, Modal } from "@/components/ui/modal";
-import { Avatar, Badge, Button, Callout, Card, CardHeader, EmptyState, Field, Input, PageHeader, Pagination, SearchInput, Select, StatCard, StatusBadge, Table, Tabs, Td, Th, Tr } from "@/components/ui/primitives";
+import { ConfirmDialog } from "@/components/ui/modal";
+import { Avatar, Badge, Button, Card, CardHeader, EmptyState, PageHeader, Pagination, SearchInput, Select, StatCard, StatusBadge, Table, Tabs, Td, Th, Tr } from "@/components/ui/primitives";
 import { PageSkeleton } from "@/components/ui/skeleton";
-import { addDays, cn, formatDate, formatPeso, relativeDays, todayISO } from "@/lib/format";
+import { addDays, cn, formatDate, formatPeso, relativeDays } from "@/lib/format";
 import { useData } from "@/lib/store";
 import type { ID, Payout } from "@/lib/types";
 import { SectionTabs } from "@/components/layout/section-tabs";
@@ -284,10 +284,12 @@ function Payouts() {
                           <Button size="sm" variant="ghost" icon={Ban} className="text-red-600 hover:bg-red-50" onClick={() => setVoiding(p)}>
                             Void
                           </Button>
-                        ) : holder ? (
-                          <Button size="sm" variant={st === "Scheduled" ? "secondary" : "primary"} icon={Send} onClick={() => flows.releasePayout(p.id)}>
+                        ) : holder && (st === "Due" || st === "Delayed") ? (
+                          <Button size="sm" icon={Send} onClick={() => flows.releasePayout(p.id)}>
                             Release payout
                           </Button>
+                        ) : holder ? (
+                          <span className="text-xs whitespace-nowrap text-muted">Releases on {formatDate(p.scheduledDate)}</span>
                         ) : null}
                       </Td>
                     </Tr>
@@ -360,7 +362,7 @@ function Payouts() {
         </Card>
       </div>
 
-      <AssignPositionModal target={assigning} onClose={() => setAssigning(null)} />
+      <GroupAddMemberModal open={!!assigning} groupId={assigning?.groupId ?? null} onClose={() => setAssigning(null)} />
       <ConfirmDialog
         open={!!removing}
         onClose={() => setRemoving(null)}
@@ -387,58 +389,3 @@ function Payouts() {
 }
 
 /** Add a member to the group at the next payout position (same rules as Add Member). */
-function AssignPositionModal({ target, onClose }: { target: { groupId: ID } | null; onClose: () => void }) {
-  const data = useData();
-  const [personId, setPersonId] = useState<ID | null>(null);
-  const [joinedAt, setJoinedAt] = useState(todayISO());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  if (!data || !target) return null;
-  const g = data.idx.group.get(target.groupId)!;
-  const close = () => {
-    setPersonId(null);
-    setError(null);
-    onClose();
-  };
-  return (
-    <Modal
-      open
-      onClose={close}
-      busy={busy}
-      icon={UserPlus}
-      title={`Add Member to ${g.name} · position ${g.slotCount + 1}`}
-      footer={
-        <>
-          <Button variant="secondary" onClick={close} disabled={busy}>
-            Cancel
-          </Button>
-          <Button
-            loading={busy}
-            loadingText="Assigning…"
-            disabled={!personId}
-            onClick={async () => {
-              if (!personId) return;
-              setBusy(true);
-              const r = await data.actions.assignSlot(target.groupId, personId, joinedAt);
-              setBusy(false);
-              if (r.ok) close();
-              else setError(r.error);
-            }}
-          >
-            Add Member
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-4">
-        <Field label="Member" required>
-          <PersonPicker value={personId} onChange={setPersonId} autoFocus />
-        </Field>
-        <Field label="Date Joined" required>
-          <Input type="date" value={joinedAt} max={todayISO()} onChange={(e) => setJoinedAt(e.target.value)} />
-        </Field>
-        {error && <Callout tone="error" icon={AlertTriangle}>{error}</Callout>}
-      </div>
-    </Modal>
-  );
-}
