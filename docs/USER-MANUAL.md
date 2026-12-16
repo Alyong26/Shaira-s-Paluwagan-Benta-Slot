@@ -32,10 +32,10 @@ Good to know:
 |---|---|
 | Overview / Dashboard | Today's summary: members, groups, collections, payouts due, quick buttons |
 | Paluwagan Management | Your groups |
-| Payout Release | Payouts ready to send today, payouts coming up, and released payouts |
 | Member Management | Everyone you deal with: members and buyers |
 | Benta Slot Management | Selling payouts (**Slot Sales** tab) and the people who bought (**Buyers** tab) |
 | Payment Approvals | Record payments (**Approve Payments** tab) and see every payment (**Payment History** tab) |
+| Payout Release | Payouts ready to send today, payouts coming up, and released payouts |
 | Collections and Financial Reports | Money reports you can print or export |
 | Activity Log | Every action you did, with date and time |
 | Notifications | Things that need your attention (overdue, payouts due, sales waiting) |
@@ -102,10 +102,10 @@ You can also open a person's page and use **Add to a Group**.
 
 New members always take the **next open slot** (payout position). The number of slots, the payout amount and the dates come from the Start and End Date, so adding a member does not change them. Removing a member opens their slot again. Periods that are already paid and payouts that are already released never change.
 
-**Joining late:** you can add someone to a group that has already started. The periods they missed show as **Overdue** until they pay them.
+**Joining:** members can join only while the group has an open slot. Once every slot is filled, **Add Member** is turned off.
 
 ### Remove a member from a group
-On the group page, click **Remove** beside the member. This is only allowed if the member has **no payments, no released payout and no Benta Slot sale** in that group. Otherwise, void the payments first.
+On the group page, click **Remove** beside the member. This is only allowed if the member has **no payments, no released payout and no Benta Slot sale** in that group. Otherwise, void the payments first. If the group was Active, it goes back to Open and nothing is due until you fill the slot again.
 
 ### The member's page
 Click any name to see their groups, balance, payment status, payment history, payouts and Benta Slot sales. From here you can **Edit** their details, mark them **Active/Inactive**, or **Delete** them (only if they have no records at all).
@@ -125,6 +125,8 @@ When a member sends proof of payment on Messenger:
 **Quicker: approve from the list.** The list on the right shows every **Overdue** period and every **Unpaid** period due in the next 14 days. Click **Approve** on a row: a small pop-up opens with the member, group and period already filled in. Check the amount and date, pick the method (GCash is selected), add the reference number, and click **Approve ₱X**. The row disappears from the list.
 
 From the dashboard or a member's page, **Approve Payment** opens the same form as a pop-up.
+
+**Partial payments are not allowed:** each period is approved for its full amount.
 
 **Payment statuses:**
 - **Paid:** you approved the payment.
@@ -260,5 +262,5 @@ Every action is recorded with its date and time: sign-ins, payments, voids, payo
 | "Your data was changed in another window or device" | The newest data has loaded. Check it and do the action again. |
 | Screen too dark or too bright | Tap the sun/moon button at the top, or choose in **Settings > Appearance**. |
 | "Session expired" | Sign in again. |
-| Forgot password | Ask your developer to reset it in Supabase (Authentication > Users). |
+| Forgot password | Ask your developer to reset it. |
 | Website says it could not load data | Tap **Try again**. If it keeps happening, contact your developer. (The database is kept awake automatically, so this should not happen.) |

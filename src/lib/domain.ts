@@ -610,10 +610,12 @@ export function payoutRows(db: DB, idx: Index): { ready: PayoutRow[]; upcoming: 
     const st = idx.groupStatus.get(group.id);
     const due = po.scheduledDate <= idx.today;
     row.delayed = po.scheduledDate < idx.today;
+    const gs = idx.groupSlots.get(group.id);
     if (openSale) row.waiting = "Finish or cancel the Benta Slot sale first";
-    else if (st !== "Active") row.waiting = `The group still has open slots (${idx.groupSlots.get(group.id)?.filled ?? 0} of ${idx.groupSlots.get(group.id)?.total ?? 0})`;
+    else if (st === "Open") row.waiting = `The group still has open slots (${gs?.filled ?? 0} of ${gs?.total ?? 0})`;
     else if (!holder) row.waiting = "The slot has no member";
-    row.ready = due && !row.waiting;
+    // A Full group (every slot filled, not started yet) just waits for its dates: "Releases on [date]".
+    row.ready = due && !row.waiting && st === "Active";
     (row.ready ? ready : upcoming).push(row);
   }
   ready.sort((a, b) => a.po.scheduledDate.localeCompare(b.po.scheduledDate) || a.slot.position - b.slot.position);

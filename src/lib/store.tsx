@@ -738,7 +738,7 @@ function useStoreValue() {
         if (input.amount > totalRemaining)
           return fail(`The amount is more than the balance of the selected periods (${formatPeso(totalRemaining)}). Correct the amount or tick another period.`, "Amount too high");
         if (input.amount < totalRemaining && !d.settings.allowPartial)
-          return fail(`Partial payments are turned off. The selected periods need exactly ${formatPeso(totalRemaining)}. Untick a period or correct the amount.`, "Amount does not match");
+          return fail(`Partial payments are not allowed. Approve the full ${formatPeso(totalRemaining)} for ${sorted.length === 1 ? "this period" : "the selected periods"}.`, "Partial payment not allowed");
 
         // Duplicate guard (blueprint): same reference, or same person + amount + day.
         // Two payments that both have a reference number are only duplicates when the

@@ -120,7 +120,7 @@ export function ApprovePaymentForm({
     else if (!contribution) e.period = "Choose the contribution period.";
     if (cents === null || cents <= 0) e.amount = "Enter the amount received, e.g. 1000 or 1,000.00.";
     else if (contribution && cents > owed) e.amount = `More than this period's balance (${formatPeso(owed)}).`;
-    else if (contribution && cents < owed && !db.settings.allowPartial) e.amount = `Enter the full ${formatPeso(owed)} for this period.`;
+    else if (contribution && cents < owed && !db.settings.allowPartial) e.amount = `Partial payments are not allowed. Approve the full ${formatPeso(owed)} for this period.`;
     if (!date) e.date = "Enter the date received.";
     else if (date > todayISO()) e.date = "The date cannot be in the future.";
     setErrors(e);
@@ -332,7 +332,7 @@ export function QuickApproveModal({ contributionId, onClose }: { contributionId:
     const e: Record<string, string> = {};
     if (cents === null || cents <= 0) e.amount = "Enter the amount received, e.g. 1000 or 1,000.00.";
     else if (cents > owed) e.amount = `More than this period's balance (${formatPeso(owed)}).`;
-    else if (cents < owed && !db.settings.allowPartial) e.amount = `Enter the full ${formatPeso(owed)} for this period.`;
+    else if (cents < owed && !db.settings.allowPartial) e.amount = `Partial payments are not allowed. Approve the full ${formatPeso(owed)} for this period.`;
     if (!date) e.date = "Enter the date received.";
     else if (date > todayISO()) e.date = "The date cannot be in the future.";
     setErrors(e);

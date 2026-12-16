@@ -95,7 +95,7 @@ src/
       settings/             Settings
   components/
     layout/app-shell.tsx    Sidebar (collapsible; drawer on phones), top bar (online badge, theme toggle, bell), page fade-in
-    layout/nav.ts           The 9 sidebar items and which routes belong to each
+    layout/nav.ts           The 10 sidebar items and which routes belong to each
     layout/section-tabs.tsx Page tabs that join two pages under one sidebar item
     flows/                  The pop-up forms, opened from anywhere through useFlows():
       flows-provider.tsx    recordPayment, addPerson, editPerson, joinGroup, newGroup, releasePayout, sellSlot
@@ -152,7 +152,7 @@ All money is **integer centavos** (₱1.00 = 100) and shown with `formatPeso`. D
 
 | Record | Key fields | Notes |
 |---|---|---|
-| **Person** | fullName, contactNumber, messengerName, address, notes, active, createdAt | Members and buyers are both People. "Incomplete" = missing contact number or Messenger name |
+| **Person** | fullName, contactNumber, messengerName, address, notes, active, createdAt | Members and buyers are both People. "Incomplete" = no contact number only (Messenger name is optional) |
 | **Group** | name, description, contribution, frequency (weekly / kinsenas / monthly), slotCount (= members, filled slots), startDate, **endDate**, adminFee (0), graceDays (0), archived? | Slots = payment periods from Start to End Date (computed, not stored). Older groups had their last due date saved as endDate. Optional admin-edited dueDates/payoutDates/payoutAmount/status (not exposed in the UI now) |
 | **Slot** | groupId, position, originalMemberId, holderId, joinedAt | The heart of the model: contributions, payouts and sales hang off a slot. A slot record exists for each filled position (open positions have none); positions never shift. holderId receives the payout; changes to the buyer after a sale |
 | **Contribution** | slotId, groupId, period, dueDate, amountDue, payerId | One per member per period, created only once every slot is filled (removed again, if unpaid and never paid, when a slot opens). payerId stays the original member even after a sale |
@@ -287,14 +287,14 @@ Total Registered Members · Total Active Paluwagan Members · Total Paluwagan Gr
 ### Members
 - Full name required (2–80), PH mobile format if given (`09xx xxx xxxx` / `+639…`), notes ≤ 500.
 - Add Member from a group page: one pop-up, group fixed, only while a slot is open; pick an existing person or type a new one (name, contact, optional Messenger/address/notes); Date Joined defaults to today. A new person is created and joined in **one save** with **one** Activity Log entry.
-- New members take the **next position**. Joining an Open or Active group is allowed; Completed is not. Date joined cannot be in the future. Late joiners owe the missed periods (Overdue).
-- Remove from group only with no payments, no released payout and no sale on that slot. Delete a person only with no records at all; otherwise Mark inactive (inactive people cannot join groups or buy).
+- New members take the **next position**. Members can join only a group with an open slot (status Open). Full, Active and Completed groups have no open slots. Date joined cannot be in the future. Late joiners owe the missed periods (Overdue).
+- Remove from group only with no payments, no released payout and no sale on that slot. Removing a member from an Active group opens a slot: the group goes back to Open, every unpaid contribution in the group is cleared (paid periods and released payouts stay), and payouts stop being ready until the slot is filled again. Delete a person only with no records at all; otherwise Mark inactive (inactive people cannot join groups or buy).
 - Duplicate name warning when adding.
 - **Incomplete record = no contact number** (Messenger name is optional and never flags a record).
 
 ### Payments (approval is one step)
 - Inline form: pick member → group → period; amount fills in. Or click **Approve** on an Overdue/Unpaid row: small pop-up with the period filled in, "Approve ₱X". Date cannot be in the future. Methods: GCash, Bank transfer, Cash, Other.
-- Partial payments are off: amount must equal the period's remaining balance. Over-payment blocked.
+- **Partial payments are not allowed** (confirmed by the client 2026-12-16): the amount must equal the period's remaining balance, otherwise "Partial payments are not allowed. Approve the full ₱X for this period." Over-payment blocked.
 - A Paid period cannot be paid again ("A payment for this contribution period has already been recorded…").
 - Duplicate guard: same reference number, **or** same person + same amount + same day when either payment has no reference → "Possible duplicate payment" with "Approve anyway" (which also logs a warning notification).
 - Saves: payment (Paid at once), ledger "Contribution in" per slot, audit entry.
@@ -393,13 +393,15 @@ Every action is recorded with time, admin label, category, member/group, amount 
 | 1ac15bb | Shared account: local sign-out; Vercel functions in Singapore |
 | ca3233e | Tab icon fix, sharper app icons, phone fixes (16px fields, no auto keyboard, no page widening) |
 | 37149c6 | Six simpler flows: one-pop-up Add Member from a group, incomplete = no contact number, "Gave seller ₱X", quick Approve pop-up from the lists, Release only when due, single approve path on Payment Approvals |
-| (this change) | End Date sizes groups (slots = periods, payout = contribution × periods), Kinsenas (15 days), Full status and open-slot rule, new Payout Release page (only place to release), /payouts redirect |
+| 9582f44 | End Date sizes groups (slots = periods, payout = contribution × periods), Kinsenas (15 days), Full status and open-slot rule, new Payout Release page (only place to release), /payouts redirect |
+| (this change) | Coming Up shows "Releases on [date]" for Full groups (open-slots message only for Open groups); clearer partial-payment refusal; client decisions recorded; doc fixes; SW cache mbh-v8 |
 
 ## 20. Decisions made with the user
 
 - Admin only; no member or buyer accounts. **One account shared by several people.**
 - Payment approval is one step; no pending queue, no rejected status. Contribution statuses only Paid, Unpaid, Overdue.
-- Seller keeps paying after a sale; buyer "receives clean". Completed sale stays visible until the seller is paid.
+- **Benta Slot: the seller keeps paying every remaining contribution until the group ends** (contribution payer stays the original member after a sale). The buyer pays only the selling price and receives the full payout — confirmed by the client 2026-12-16. Completed sale stays visible until the seller is paid.
+- **Partial payments are not allowed**: each period is paid in full (amount = the period's remaining balance) — confirmed by the client 2026-12-16.
 - Simplify wherever possible: fewer screens, one-click saves.
 - Keep the branding, logo and the light-blue button colour.
 - No per-device user names in the Activity Log.

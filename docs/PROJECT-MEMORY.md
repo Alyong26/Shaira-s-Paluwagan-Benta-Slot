@@ -1,6 +1,6 @@
 # Project Memory: Shaira's Paluwagan and Benta Slot
 
-Everything needed to continue this project in a new session. Last updated 2026-12-14 (database added, production ready).
+Everything needed to continue this project in a new session. Last updated 2026-12-16 (End Date, Kinsenas, Payout Release; confirmed client decisions).
 
 ## What it is
 
@@ -31,6 +31,8 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
 - Never store passwords or tokens in localStorage (the Supabase session is kept in sessionStorage)
 - Never cache financial data in the service worker
 - Keep the branding and logo (the user confirmed the light-blue button colour is fine)
+- Benta Slot: the **seller keeps paying every remaining contribution** until the group ends (contribution `payerId` stays the original member after a sale); the buyer pays only the selling price and receives the full payout (confirmed by the client 2026-12-16)
+- **Partial payments are not allowed**: each period is paid in full, amount = the period's remaining balance; a short amount is refused with "Partial payments are not allowed. Approve the full ₱X for this period." (confirmed by the client 2026-12-16)
 
 ## Sidebar (10 items)
 
@@ -203,9 +205,17 @@ No database, `apply_changes`, money calculation or ledger changes.
 - Payment Approvals: the form and the list stack below 1536 px wide so the list's Approve buttons are never cut off
 - Service worker cache `mbh-v7`
 
+## Changes made 2026-12-16 (fix and docs)
+
+- Payout Release > Coming Up: a **Full** group (every slot filled, start not reached) now shows "Releases on [date]"; "The group still has open slots (X of Y)" only for **Open** groups (`payoutRows()` in `domain.ts`). Ready to Release rules unchanged (still requires an Active group)
+- Short payments refused with "Partial payments are not allowed. Approve the full ₱X for this period." (store and payment forms)
+- Client decisions recorded in the rules (seller keeps paying; no partial payments)
+- Doc fixes in the system memory and user manual; service worker cache `mbh-v8`
+
 ## Decisions made with the user
 
-- Seller keeps paying after a sale; buyer "receives clean" (confirmed from the client chat)
+- Seller keeps paying after a sale; buyer "receives clean" (confirmed by the client 2026-12-16)
+- No partial payments; each period paid in full (confirmed by the client 2026-12-16)
 - Completed sale stays visible until the seller is paid
 - Simplify wherever possible: fewer screens, fewer choices, one-click saves
 - Every transaction is one form and one confirm, with amounts, names and dates filled in; money buttons show the exact amount ("Approve ₱1,000.00", "Release ₱7,000.00"); never ask for what the system knows (group, slot, recipient, payout amount); one toast; the item leaves its list
