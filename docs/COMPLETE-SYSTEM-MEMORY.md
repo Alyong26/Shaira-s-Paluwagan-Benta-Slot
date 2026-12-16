@@ -1,6 +1,6 @@
 # Complete System Memory: Shaira's Paluwagan and Benta Slot
 
-One document with everything about this system: what it is, the accounts, the code, the database, every screen and button, every process with its rules and calculations, operations, testing, history and decisions. Last updated 2026-12-15 (six simpler flows).
+One document with everything about this system: what it is, the accounts, the code, the database, every screen and button, every process with its rules and calculations, operations, testing, history and decisions. Last updated 2026-12-16 (End Date, Kinsenas (15 days), Payout Release).
 
 > Credentials are never written here (the repository is public). The Admin password lives only in Supabase Auth.
 
@@ -82,8 +82,8 @@ src/
     (admin)/                Everything behind the login
       layout.tsx            Route guard, data load, loading screen, 30-minute idle sign-out
       dashboard/            Overview / Dashboard
-      groups/               Paluwagan Management > Groups   (+ groups/[id] = one group)
-      payouts/              Paluwagan Management > Payout Schedule
+      groups/               Paluwagan Management (+ groups/[id] = one group)
+      payout-release/       Payout Release (Ready to Release, Coming Up, Released). /payouts redirects here
       people/               Member Management               (+ people/[id] = one member)
       benta-slot/           Benta Slot Management > Slot Sales
       buyers/               Benta Slot Management > Buyers
@@ -106,7 +106,7 @@ src/
       group-add-member.tsx  Add Member from a group (group fixed; pick a person or type a new one in the same pop-up)
       person-picker.tsx     Searchable person list (with "Add a new person")
       record-payment.tsx    Approve Payment (form + modal) and QuickApproveModal (Approve on a list row)
-      release-payout.tsx    Release Payout
+      release-payout.tsx    Release Payout form (opened from Payout Release with slot, recipient and amount filled in)
       benta.tsx             Sell a Slot, Finish sale, Gave seller ₱X, Reverse Transfer
     payments-table.tsx      Payment history table with Void (+ warnings)
     copy-reminder.tsx       "Copy reminder" button (Messenger message)
@@ -122,18 +122,18 @@ src/
     store.tsx               The data store: session, loading, live sync, and EVERY action (section 6, 11)
     persist.ts              Load from / save to Supabase (diff → apply_changes)
     supabase.ts             Supabase client (session in sessionStorage), username → email
-    domain.ts               Pure business rules: group calculations, statuses, index, sale eligibility, alerts
-    records.ts              Record ids, group recalculation (resyncGroup / addMemberSlot)
+    domain.ts               Pure business rules: group calculations (datesUntil, calcGroup), statuses, index (groupSlots), sale eligibility, payoutRows (Payout Release lists), alerts
+    records.ts              Record ids, group recalculation (resyncGroup / openPositions / addMemberSlot)
     alerts.ts               Notification list, read/resolved state, counts
     ledger.ts               Money ledger totals, CSV download helper
     export.ts               Excel (.xlsx), CSV (.zip) and JSON backup builders
     reminder.ts             Messenger reminder text + copy to clipboard
     theme.ts                Dark mode choice and pre-paint script
-    format.ts               Peso formatting (centavos), dates, helpers
+    format.ts               Peso formatting (centavos), dates, addPeriods, frequencyLabel / periodLabel, helpers
     seed.ts                 Default settings, empty database, sample data (dev only)
     use-list.ts             Pagination helper
 public/
-  sw.js                     Service worker (cache "mbh-v6"): static assets + offline page only, never data
+  sw.js                     Service worker (cache "mbh-v7"): static assets + offline page only, never data
   pwa/                      Home-screen icons (192, 512, maskable 512, apple 180)
   brand-logo.png, brand-mark.png, logo.png
 supabase/
@@ -153,9 +153,9 @@ All money is **integer centavos** (₱1.00 = 100) and shown with `formatPeso`. D
 | Record | Key fields | Notes |
 |---|---|---|
 | **Person** | fullName, contactNumber, messengerName, address, notes, active, createdAt | Members and buyers are both People. "Incomplete" = missing contact number or Messenger name |
-| **Group** | name, description, contribution, frequency (weekly/monthly), slotCount, startDate, adminFee (0), graceDays (0), archived? | Optional admin-edited dueDates/payoutDates/payoutAmount/status (not exposed in the UI now) |
-| **Slot** | groupId, position, originalMemberId, holderId, joinedAt | The heart of the model: contributions, payouts and sales hang off a slot. holderId receives the payout; changes to the buyer after a sale |
-| **Contribution** | slotId, groupId, period, dueDate, amountDue, payerId | One per member per period. payerId stays the original member even after a sale |
+| **Group** | name, description, contribution, frequency (weekly / kinsenas / monthly), slotCount (= members, filled slots), startDate, **endDate**, adminFee (0), graceDays (0), archived? | Slots = payment periods from Start to End Date (computed, not stored). Older groups had their last due date saved as endDate. Optional admin-edited dueDates/payoutDates/payoutAmount/status (not exposed in the UI now) |
+| **Slot** | groupId, position, originalMemberId, holderId, joinedAt | The heart of the model: contributions, payouts and sales hang off a slot. A slot record exists for each filled position (open positions have none); positions never shift. holderId receives the payout; changes to the buyer after a sale |
+| **Contribution** | slotId, groupId, period, dueDate, amountDue, payerId | One per member per period, created only once every slot is filled (removed again, if unpaid and never paid, when a slot opens). payerId stays the original member even after a sale |
 | **Payment** | kind (contribution / slot_purchase), personId, allocations[{contributionId, amount}], amount, dateReceived, method, reference, notes, voided? | Never edited or deleted: voided with reason |
 | **Payout** | slotId, scheduledDate, scheduledAmount, release?{date, amount, method, reference, recipientId}, voidedReleases[] | One per slot |
 | **SlotSale** | slotId, sellerId, buyerId, price, status, listedAt/reservedAt/transferredAt, sellerPaid?, cancelled?, reversed? | Status: Available → Reserved → Transferred → Completed, or Cancelled |
@@ -215,24 +215,25 @@ All money is **integer centavos** (₱1.00 = 100) and shown with `formatPeso`. D
 
 ## 9. Navigation
 
-**Sidebar (9 items, in the client's order)** with badges:
+**Sidebar (10 items, in the client's order)** with badges:
 
 | # | Item | Route(s) | Badge |
 |---|---|---|---|
 | 1 | Overview / Dashboard | /dashboard | |
-| 2 | Paluwagan Management | /groups, /groups/[id], /payouts | red: payouts with no recipient (group errors) |
+| 2 | Paluwagan Management | /groups, /groups/[id] (no tabs) | red: group errors |
 | 3 | Member Management | /people, /people/[id] | amber: active people with no contact number |
 | 4 | Benta Slot Management | /benta-slot, /buyers | amber: reserved sales + sellers not yet given the money |
 | 5 | Payment Approvals | /payments, /payment-history | red: number of overdue contributions |
-| 6 | Collections and Financial Reports | /reports | |
-| 7 | Activity Log | /activity-log | |
-| 8 | Notifications | /notifications | red: unread notifications |
-| 9 | Settings | /settings | |
+| 6 | Payout Release | /payout-release (/payouts redirects here) | blue: slots Ready to Release |
+| 7 | Collections and Financial Reports | /reports | |
+| 8 | Activity Log | /activity-log | |
+| 9 | Notifications | /notifications | red: unread notifications |
+| 10 | Settings | /settings | |
 
-- **Section tabs:** Paluwagan Management (Groups · Payout Schedule), Benta Slot Management (Slot Sales · Buyers), Payment Approvals (Approve Payments · Payment History).
+- **Section tabs:** Benta Slot Management (Slot Sales · Buyers), Payment Approvals (Approve Payments · Payment History). Payout Release has its own tabs (Ready to Release · Coming Up · Released).
 - **Top bar:** menu button (phones), Online/Offline badge, sun/moon theme toggle, bell with unread count (pulses on new critical alerts).
 - **Sidebar footer:** Admin name and sign-out arrow. Desktop sidebar can be collapsed («); phones use a slide-in drawer.
-- **Quick actions** (dashboard buttons and other pages): Add Member, Create Paluwagan Group, Release Payout (lists only Due/Delayed payouts), Sell a Slot, Approve Payment (pop-up from the dashboard and member page; on the Payment Approvals page use the inline form or Approve on a list row).
+- **Quick actions** (dashboard buttons and other pages): Add Member, Create Paluwagan Group, Release Payout (opens the Payout Release page), Sell a Slot, Approve Payment (pop-up from the dashboard and member page; on the Payment Approvals page use the inline form or Approve on a list row).
 
 ## 10. Every screen
 
@@ -241,19 +242,19 @@ All money is **integer centavos** (₱1.00 = 100) and shown with `formatPeso`. D
 **Loading screen** — logo with spinning ring, progress bar with %, steps Sign in / Load records / Prepare dashboard, fades into the app. On error: "Could not load your data" with Try again / Sign out.
 
 **Overview / Dashboard** — greeting with Admin name and date; period menu (This month, Last 30 days, This year, All time); quick buttons; 10 cards (each opens its list):
-Total Registered Members · Total Active Paluwagan Members · Total Paluwagan Groups (open/active/completed) · Total Paluwagan Collections (+ "₱X of ₱Y due collected (Z%)" bar) · Total Payments Received · Total Unpaid Contributions (due now / later) · Total Overdue Contributions (Needs follow-up / All caught up) · Total Benta Slot Buyers · Total Available Benta Slots · Total Occupied Benta Slots (reserved/transferred, sellers to pay).
+Total Registered Members · Total Active Paluwagan Members · Total Paluwagan Groups (open/full/active/completed) · Total Paluwagan Collections (+ "₱X of ₱Y due collected (Z%)" bar) · Total Payments Received · Total Unpaid Contributions (due now / later) · Total Overdue Contributions (Needs follow-up / All caught up) · Total Benta Slot Buyers · Total Available Benta Slots · Total Occupied Benta Slots (reserved/transferred, sellers to pay).
 
-**Paluwagan Management > Groups** — search, status tabs, group cards (members, payout amount, collected to date, payouts released, progress), Create Paluwagan Group.
+**Paluwagan Management** (Groups, no tabs) — search, status tabs, group cards ("Members: 5 of 7 slots", contribution and frequency label, payout amount, collected to date, payouts released, runs Start–End), Create Paluwagan Group (Group Name, Contribution Amount, Payment Frequency Weekly / Kinsenas (15 days) / Monthly, Start Date, End Date, Description; live summary "7 payment periods · 7 slots · Payout ₱7,000.00 each · Dec 1, 2026 to Jan 12, 2027"; "Last due date: …" when the End Date is not a due date).
 
-**Group page** — status, members · contribution · dates; buttons Edit details, Archive (or Restore), Add Member (one pop-up: group fixed, pick a person or "Add a new person" typed in the same pop-up, Date Joined today, one save); cards Members, Payout amount, Collected vs expected to date, Payouts released; facts (periods, frequency, total per member, expected collections); tabs **Members & payouts** (position, member, payout date/amount, paid, balance, next due/overdue, payout status, Benta Slot status, Remove / Sell / Release — Release only when Due or Delayed, otherwise "Releases on [date]") and **Collection grid** (member × period paid/unpaid/overdue).
+**Group page** — status, "Members: 5 of 7 slots · ₱ contribution · frequency · Start – End"; buttons Edit details (name, description, **End Date** with a live slots/payout preview and the reason when it cannot be changed), Archive (or Restore), Add Member (one pop-up: group fixed, pick a person or "Add a new person", Date Joined today, one save) — disabled as "All 7 slots are filled" when full; cards Members (5 of 7, open slots), Payout amount, Collected vs expected to date, Payouts released (x / slots); facts (members of slots, periods, frequency, End Date, total per member, expected collections); tabs **Members & payouts** (one row per position 1..slots: filled rows show member, "Bought from …", payout date/amount, paid, balance, next due/overdue, payout status (or "Starts when every slot is filled" before the group is Active), Benta Slot status, Remove / Sell, and "Releases on [date]" / "Released [date]" — no Release button; open rows show "Open slot", its payout date and an Add button) and **Collection grid** (member × period paid/unpaid/overdue).
 
-**Paluwagan Management > Payout Schedule** — filter by group/status (Scheduled, Due in 7 days, Delayed, Released), cards (contributions collected, payouts released), per-group member list with Add member (same one-pop-up flow) / Remove member, Release payout (only Due/Delayed; otherwise "Releases on [date]") and Void release.
+**Payout Release** — the only place where payouts are released. Two separate cards: Contributions collected and Payouts released. Tabs **Ready to Release** (Slot | Group | Receives payout | Payout date | Amount | "Release ₱X"; oldest first, "Delayed" badge for past dates, note "[payer] still owes ₱X in this group"), **Coming Up** (same columns, "Releases on [date]" or "Finish or cancel the Benta Slot sale first" / open-slots message), **Released** (slot, group, received by, amount, release date, method, reference, Void release). Search by name (holder, seller or group) and group filter on every tab. A sold slot shows the buyer with "Bought from [seller]".
 
 **Member Management** — search, filter by group and status (Active/Inactive/All), Overdue only; table Name (⚠ = no contact number), Tags (Member/Buyer), Slots held, Paid, Balance, Next due, Status; Export CSV; Add Member.
 
 **Member page** — badges, Registered date; buttons Edit, Add to a Group, Mark inactive/active, Delete (only with no records), Copy reminder (when something is due), Approve Payment; warning when there is no contact number; cards Total paid, Remaining balance, Overdue, Next due; Details; Paluwagan groups joined (contribution, schedule, payment status, total paid, remaining, payout position, payment schedule); tabs Contributions, Payment history, Payouts received, Benta Slot.
 
-**Benta Slot Management > Slot Sales** — cards Available, Reserved, Transferred, Money to give sellers; tabs Needs action / Cancelled; each sale shows seller → buyer, price, payout and date, badge "Seller not yet given the money" and the line "Send the buyer's payment of ₱X to [seller], then click Gave seller ₱X." until done, with Add buyer / Record buyer payment / Cancel / Gave seller ₱X / Release payout (only Due/Delayed, else "Releases on [date]") / Reverse; expandable "Four separate money records" (buyer's purchase, seller proceeds, seller contributions, payout to buyer).
+**Benta Slot Management > Slot Sales** — cards Available, Reserved, Transferred, Money to give sellers; tabs Needs action / Cancelled; each sale shows seller → buyer, price, payout and date, badge "Seller not yet given the money" and the line "Send the buyer's payment of ₱X to [seller], then click Gave seller ₱X." until done, with Add buyer / Record buyer payment / Cancel / Gave seller ₱X / "Release in Payout Release" link (only when that slot is Ready to Release, else "Releases on [date]") / Reverse; expandable "Four separate money records" (buyer's purchase, seller proceeds, seller contributions, payout to buyer).
 
 **Benta Slot Management > Buyers** — search, sale status filter, cards (total buyers, slots bought, reserved, paid for slots), table buyer, slot bought, seller, price, payout, status.
 
@@ -272,17 +273,20 @@ Total Registered Members · Total Active Paluwagan Members · Total Paluwagan Gr
 ## 11. Processes, rules and calculations
 
 ### Groups
-- Create asks: name (2–60 chars, unique), contribution (> ₱0), weekly/monthly, start date, description.
-- **No member limit. Members = slots = periods. Payout = contribution × members** (admin fee 0).
-- Due dates: start date, then every week/month (month-end safe: Jan 31 + 1 month = Feb 28). Position N is paid on period N's due date.
-- Adding/removing a member renumbers positions and recalculates periods, due dates, payout amount and payout dates (`resyncGroup`). **Paid periods and released payouts are never changed.**
-- Example: 4 members × ₱1,000 weekly → 4 periods, each pays ₱4,000 in total, payout ₱4,000 each; expected collections ₱16,000.
-- Status automatic: **Open** (before start or no members) → **Active** (started, has members) → **Completed** (all payouts released).
+- Create asks: Group Name (2–60 chars, unique), Contribution Amount (> ₱0), Payment Frequency (Weekly, Kinsenas (15 days), Monthly), Start Date, **End Date** (required, after Start Date, at least 2 periods), Description. No Member Limit field.
+- **The dates decide everything:** payment periods = due dates from Start Date to End Date; **slots = periods**; **payout = contribution × periods** (admin fee 0). If the End Date is not a due date, the last due date before it is used ("Last due date: …").
+- Due dates: weekly = every 7 days, Kinsenas = every 15 days (Dec 1, Dec 16, Dec 31, Jan 15), monthly = same day each month counted from the start, month-end safe (Jan 31, Feb 28, Mar 31, Apr 30). Position N is paid on period N's due date.
+- Examples: Weekly Dec 1, 2026 → Jan 12, 2027 at ₱1,000 = 7 periods, 7 slots, payout ₱7,000. Kinsenas Dec 1 → Jan 15 = 4 periods. Monthly Jan 31 → Apr 30, 2027 = 4 periods.
+- A new member takes the lowest open slot; positions never shift; removing a member opens that slot again. An 8th member cannot join a 7-slot group.
+- **Contributions are created only when every slot is filled**; while a slot is open, unpaid contributions are removed (paid ones and those with any payment history stay), so an Open group never has anything due and every period collects the full payout. **Paid periods and released payouts are never changed.**
+- Status automatic: **Open** (free slots) → **Full** (all slots filled, before the start date) → **Active** (all filled and started) → **Completed** (every payout released). A started group with open slots stays Open and raises "[Group] still has open slots (5 of 7). Add members or change the End Date."
+- Edit End Date: slots and unreleased payout amounts update. Refused when it gives fewer periods than the members, the highest taken position, a period with a payment, or a released payout; also needs at least 2 periods.
+- Older groups (made before End Date): their current last due date was saved as End Date on the first load after the change; nothing else changed.
 - Archive: allowed unless a sale is Available/Reserved; dialog lists what is still open (unpaid contributions, payouts not released, sellers not paid) → "Archive anyway". Archived groups leave daily lists and notifications; restore from Settings.
 
 ### Members
 - Full name required (2–80), PH mobile format if given (`09xx xxx xxxx` / `+639…`), notes ≤ 500.
-- Add Member from a group page or Payout Schedule: one pop-up, group fixed; pick an existing person or type a new one (name, contact, optional Messenger/address/notes); Date Joined defaults to today. A new person is created and joined in **one save** with **one** Activity Log entry.
+- Add Member from a group page: one pop-up, group fixed, only while a slot is open; pick an existing person or type a new one (name, contact, optional Messenger/address/notes); Date Joined defaults to today. A new person is created and joined in **one save** with **one** Activity Log entry.
 - New members take the **next position**. Joining an Open or Active group is allowed; Completed is not. Date joined cannot be in the future. Late joiners owe the missed periods (Overdue).
 - Remove from group only with no payments, no released payout and no sale on that slot. Delete a person only with no records at all; otherwise Mark inactive (inactive people cannot join groups or buy).
 - Duplicate name warning when adding.
@@ -297,12 +301,13 @@ Total Registered Members · Total Active Paluwagan Members · Total Paluwagan Gr
 - **Void**: reason ≥ 5 chars; payment stays crossed out, ledger reversed, period unpaid again. Warning when the slot was sold or its payout released. Slot purchases cannot be voided here (use Reverse Transfer).
 - **Copy reminder**: message listing every period overdue or due today (or the next one), with the total.
 
-### Payouts
-- Release Payout: offered only for **Due** (payout date today or within 7 days) or **Delayed** payouts; Scheduled ones show "Releases on [date]". Choose payout (or Release on a row); amount pre-filled with the full payout; button shows the amount. (The store's own checks are unchanged.)
-- Always released **in full**. If the recipient still owes, a note shows how much; collect separately.
-- Blocked: already released (logs a critical notification), archived group, no holder, open sale on the slot, future date, amount not equal to the payout (logs an error notification).
-- Saves: release, ledger "Payout out", audit; a Transferred sale on that slot becomes **Completed**.
-- Void release: reason; ledger reversed; sale goes back to Transferred.
+### Payouts (Payout Release)
+- A payout belongs to a **slot** and goes to whoever holds it on the release date: the original member, or the buyer after a Benta Slot transfer.
+- **Ready to Release** only when ALL are true: payout date today or past; not released; group Active and not archived; slot has a holder; no Available or Reserved sale on the slot.
+- "Release ₱X" opens the release form with slot, recipient and amount filled in; the admin checks the date, picks the method, adds an optional reference and confirms. Always released **in full**; if the payer (the seller, for a sold slot) still owes, a note shows how much; collect separately.
+- Blocked in the store: already released (logs a critical notification), archived group, group not Active, payout date in the future, no holder, open sale on the slot, release date in the future, amount not equal to the payout (logs an error notification).
+- Saves: release, ledger "Payout out", audit; a Transferred sale on that slot becomes **Completed**; the row moves to Released.
+- Void release (Released tab): reason; ledger reversed; sale goes back to Transferred; the payout returns to Ready to Release.
 
 ### Benta Slot
 - Buyer pays the selling price and receives the full payout; **buyer pays no contributions**. **Seller keeps paying every remaining contribution**.
@@ -321,14 +326,14 @@ Every money movement is a ledger line. Totals skip voided lines and the adjustme
 
 - Contribution: **Paid** (approved), **Unpaid** (not paid, due date not passed), **Overdue** (due date passed, unpaid; no grace period). Part-paid stays Unpaid/Overdue.
 - Member in a group: Overdue if any period overdue; else the current period's status; Paid when all paid.
-- Payout: Scheduled, **Due** (within 7 days), **Delayed** (date passed, not released), Released.
-- Group: Open, Active, Completed (+ Archived).
+- Payout: Scheduled, **Due** (within 7 days), **Delayed** (date passed, not released), Released. In Payout Release a payout is Ready on its date (Delayed after it) once the group is Active.
+- Group: **Open** (free slots), **Full** (every slot filled, not started), **Active** (every slot filled, started), **Completed** (every payout released) (+ Archived).
 - Sale: Available, Reserved, Transferred, Completed, Cancelled.
 - Person: Active / Inactive; tags Member / Buyer.
 
 ## 13. Notifications
 
-Derived (clear by themselves when fixed): Contribution overdue (per member and slot) · Payout due today / Upcoming payout · Payout delayed · Payout with no assigned recipient · Reserved slot waiting for buyer payment · Seller not yet given the money ("Send it, then click Gave seller ₱X") · Payout not pointing to the buyer (critical) · Incomplete person record (only when the contact number is missing) · Possible duplicate person · Time to download a backup (after 30 days without a backup, monthly).
+Derived (clear by themselves when fixed): Contribution overdue (per member and slot) · Group still has open slots ("[Group] still has open slots (5 of 7). Add members or change the End Date.", once its start date has passed) · Payout due today / Upcoming payout · Payout delayed (these two only for Active groups; they link to Payout Release) · Payout with no assigned recipient · Reserved slot waiting for buyer payment · Seller not yet given the money ("Send it, then click Gave seller ₱X") · Payout not pointing to the buyer (critical) · Incomplete person record (only when the contact number is missing) · Possible duplicate person · Time to download a backup (after 30 days without a backup, monthly).
 
 Logged events (need "Done"): Possible duplicate payment recorded · Attempt to release a payout twice (critical) · Payout amount mismatch · Attempt to sell an already sold slot / Duplicate transfer attempt (critical).
 
@@ -387,7 +392,8 @@ Every action is recorded with time, admin label, category, member/group, amount 
 | 3714106 | Faster live sync (revision from the event) |
 | 1ac15bb | Shared account: local sign-out; Vercel functions in Singapore |
 | ca3233e | Tab icon fix, sharper app icons, phone fixes (16px fields, no auto keyboard, no page widening) |
-| (this change) | Six simpler flows: one-pop-up Add Member from a group, incomplete = no contact number, "Gave seller ₱X", quick Approve pop-up from the lists, Release only when due, single approve path on Payment Approvals |
+| 37149c6 | Six simpler flows: one-pop-up Add Member from a group, incomplete = no contact number, "Gave seller ₱X", quick Approve pop-up from the lists, Release only when due, single approve path on Payment Approvals |
+| (this change) | End Date sizes groups (slots = periods, payout = contribution × periods), Kinsenas (15 days), Full status and open-slot rule, new Payout Release page (only place to release), /payouts redirect |
 
 ## 20. Decisions made with the user
 

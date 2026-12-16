@@ -11,7 +11,7 @@ import { ConfirmDialog } from "@/components/ui/modal";
 import { Badge, Button, Callout, Card, CardHeader, DL, EmptyState, PageHeader, StatCard, StatusBadge, Table, Tabs, Td, Th, Tr } from "@/components/ui/primitives";
 import { ProfileSkeleton } from "@/components/ui/skeleton";
 import { calcGroup, remainingOn, slotJoinedAt, slotPaymentStatus } from "@/lib/domain";
-import { cn, formatDate, formatDateShort, formatPeso, relativeDays } from "@/lib/format";
+import { cn, formatDate, formatDateShort, formatPeso, periodLabel, frequencyLabel, relativeDays } from "@/lib/format";
 import { useData } from "@/lib/store";
 
 type Tab = "contributions" | "payments" | "payouts";
@@ -169,7 +169,7 @@ export default function PersonPage() {
                     </div>
                     <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 px-4 py-3 text-[13px]">
                       <Item label="Contribution Amount" value={<span className="num">{formatPeso(g.contribution)}</span>} />
-                      <Item label="Payment Schedule" value={<>{g.frequency === "weekly" ? "Weekly" : "Monthly"}<div className="text-xs text-muted">{formatDateShort(calc.dueDates[0])} – {formatDate(calc.endDate)}</div></>} />
+                      <Item label="Payment Schedule" value={<>{frequencyLabel(g.frequency)}<div className="text-xs text-muted">{formatDateShort(calc.dueDates[0])} – {formatDate(calc.endDate)}</div></>} />
                       <Item label="Date Joined" value={joined ? formatDate(joined) : "—"} />
                       <Item
                         label="Payment Status"
@@ -240,7 +240,7 @@ export default function PersonPage() {
                                 .map((c) => (
                                   <tr key={c.id}>
                                     <td className="px-4 py-1.5 whitespace-nowrap">
-                                      {g.frequency === "weekly" ? "Week" : "Month"} {c.period}
+                                      {periodLabel(g.frequency, c.period)}
                                     </td>
                                     <td className="px-2 py-1.5 whitespace-nowrap">{formatDateShort(c.dueDate)}</td>
                                     <td className="num px-2 py-1.5 text-right">{formatPeso(c.amountDue)}</td>

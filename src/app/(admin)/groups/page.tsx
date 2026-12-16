@@ -7,9 +7,8 @@ import { useFlows } from "@/components/flows/flows-provider";
 import { Badge, Button, Card, EmptyState, PageHeader, SearchInput, StatusBadge, Tabs } from "@/components/ui/primitives";
 import { Sk, StatCardSkeleton } from "@/components/ui/skeleton";
 import { calcGroup } from "@/lib/domain";
-import { formatDate, formatPeso } from "@/lib/format";
+import { formatDate, formatPeso, frequencyLabel } from "@/lib/format";
 import { useData } from "@/lib/store";
-import { SectionTabs } from "@/components/layout/section-tabs";
 import type { GroupStoredStatus } from "@/lib/types";
 
 type Filter = "all" | GroupStoredStatus;
@@ -36,6 +35,7 @@ export default function GroupsPage() {
           g,
           st: idx.groupStatus.get(g.id)!,
           calc: calcGroup(g),
+          slots: idx.groupSlots.get(g.id) ?? { filled: g.slotCount, total: g.slotCount },
           released: payouts.filter((p) => p.release).length,
           expected,
           collected,
@@ -74,7 +74,6 @@ export default function GroupsPage() {
           </>
         }
       />
-      <SectionTabs section="groups" />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <Tabs
           value={filter}
@@ -104,7 +103,7 @@ export default function GroupsPage() {
                     <div className="min-w-0">
                       <p className="truncate font-medium text-ink">{r.g.name}</p>
                       <p className="num mt-0.5 text-[13px] text-muted">
-                        {formatPeso(r.g.contribution)} {r.g.frequency}
+                        {formatPeso(r.g.contribution)} {frequencyLabel(r.g.frequency)}
                       </p>
                     </div>
                     <StatusBadge status={r.st} />
@@ -116,12 +115,12 @@ export default function GroupsPage() {
                     </div>
                     <div>
                       <dt className="text-muted">Members</dt>
-                      <dd className="num font-medium">Members: {r.g.slotCount}</dd>
+                      <dd className="num font-medium">Members: {r.slots.filled} of {r.slots.total} slots</dd>
                     </div>
                     <div>
                       <dt className="text-muted">Payouts released</dt>
                       <dd className="num font-medium">
-                        {r.released} / {r.g.slotCount}
+                        {r.released} / {r.slots.total}
                       </dd>
                     </div>
                     <div>

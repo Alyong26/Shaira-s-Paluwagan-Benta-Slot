@@ -15,7 +15,8 @@ export type ISODateTime = string;
 /** Integer centavos */
 export type Cents = number;
 
-export type Frequency = "weekly" | "monthly";
+/** "kinsenas" = every 15 days */
+export type Frequency = "weekly" | "kinsenas" | "monthly";
 export type PaymentMethod = "GCash" | "Bank transfer" | "Cash" | "Other" | "Payout deduction";
 
 export interface Person {
@@ -39,9 +40,11 @@ export interface Group {
   description?: string;
   contribution: Cents;
   frequency: Frequency;
-  /** current number of members (one slot each); grows and shrinks as members join or leave */
+  /** number of members (filled slots). The number of SLOTS comes from the dates: one per payment period */
   slotCount: number;
   startDate: ISODate;
+  /** last day of the group; the due dates run from startDate up to this date. Saved for every group (older groups got their last due date) */
+  endDate?: ISODate;
   adminFee: Cents;
   graceDays: number;
   /** admin-edited schedule; when absent the due dates are generated from startDate + frequency */

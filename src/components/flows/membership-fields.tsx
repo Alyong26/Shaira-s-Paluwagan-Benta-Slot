@@ -3,7 +3,8 @@
 import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import { calcGroup } from "@/lib/domain";
-import { formatDate, formatDateShort, formatPeso } from "@/lib/format";
+import { formatDate, formatDateShort, formatPeso, frequencyLabel } from "@/lib/format";
+import { openPositions } from "@/lib/records";
 import { useData } from "@/lib/store";
 import type { ID, ISODate } from "@/lib/types";
 import { Callout, Field, Input, Select } from "@/components/ui/primitives";
@@ -40,19 +41,22 @@ export function MembershipFields({
   if (!data) return null;
   const { db, idx } = data;
 
+  // Full and Completed groups are not offered (every slot is taken)
   const options = db.groups
     .filter((g) => !g.archived)
     .map((g) => {
       const st = idx.groupStatus.get(g.id)!;
+      const slots = idx.groupSlots.get(g.id)!;
       const already = !!personId && db.slots.some((s) => s.groupId === g.id && s.holderId === personId);
-      const reason = st === "Completed" || st === "Full" ? st : null;
-      return { g, st, already, reason };
+      return { g, st, slots, already };
     })
-    .sort((a, b) => Number(!!a.reason) - Number(!!b.reason) || a.g.name.localeCompare(b.g.name));
+    .filter((o) => o.st !== "Completed" && o.slots.filled < o.slots.total)
+    .sort((a, b) => a.g.name.localeCompare(b.g.name));
 
   const g = value.groupId ? idx.group.get(value.groupId) : undefined;
-  // figures once this member joins: one more member, one more period
-  const calc = g ? calcGroup({ ...g, slotCount: g.slotCount + 1, dueDates: undefined, payoutDates: undefined, payoutAmount: undefined }) : null;
+  // the slot this member would take: the lowest open payout position
+  const calc = g ? calcGroup(g) : null;
+  const nextPos = g ? openPositions(db, g.id)[0] : undefined;
   const already = options.find((o) => o.g.id === value.groupId)?.already;
 
   return (
@@ -67,9 +71,8 @@ export function MembershipFields({
         >
           <option value="">{allowNone ? "No group yet" : "Choose a group…"}</option>
           {options.map((o) => (
-            <option key={o.g.id} value={o.g.id} disabled={!!o.reason}>
-              {o.g.name} · {formatPeso(o.g.contribution)} {o.g.frequency === "weekly" ? "weekly" : "monthly"}
-              {o.reason ? ` (${o.reason})` : ` · ${o.g.slotCount} member${o.g.slotCount === 1 ? "" : "s"}`}
+            <option key={o.g.id} value={o.g.id}>
+              {o.g.name} · {formatPeso(o.g.contribution)} {frequencyLabel(o.g.frequency)} · {o.slots.filled} of {o.slots.total} slots
             </option>
           ))}
         </Select>
@@ -83,7 +86,7 @@ export function MembershipFields({
           </Field>
           <Field label="Payment Schedule" calculated>
             <Input
-              value={`${g.frequency === "weekly" ? "Weekly" : "Monthly"} · ${formatDateShort(calc.dueDates[0])} – ${formatDate(calc.endDate)}`}
+              value={`${frequencyLabel(g.frequency)} · ${formatDateShort(calc.dueDates[0])} – ${formatDate(calc.endDate)}`}
               readOnly
               tabIndex={-1}
               className="bg-slate-50 text-ink"
@@ -109,7 +112,13 @@ export function MembershipFields({
             <Input type="date" value={value.joinedAt} max={idx.today} onChange={(e) => onChange({ ...value, joinedAt: e.target.value })} invalid={!!errors.joinedAt} />
           </Field>
           <Field label="Payout Position" calculated>
-            <Input value={`Position ${g.slotCount + 1} · payout ${formatDate(calc.payoutDates[g.slotCount])} · ${formatPeso(calc.payoutPerSlot)}`} readOnly tabIndex={-1} className="bg-slate-50 text-ink" aria-readonly />
+            <Input
+              value={nextPos ? `Position ${nextPos} · payout ${formatDate(calc.payoutDates[nextPos - 1])} · ${formatPeso(calc.payoutPerSlot)}` : "All slots are filled"}
+              readOnly
+              tabIndex={-1}
+              className="bg-slate-50 text-ink"
+              aria-readonly
+            />
           </Field>
           {already && (
             <Callout tone="warning" className="sm:col-span-2">

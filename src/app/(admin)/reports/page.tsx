@@ -7,7 +7,7 @@ import { Suspense, useMemo, useState } from "react";
 import { Badge, Button, Card, CardHeader, EmptyState, Input, PageHeader, Pagination, Select, StatusBadge, Table, Tabs, Td, Th, Tr } from "@/components/ui/primitives";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { remainingOn } from "@/lib/domain";
-import { addDays, cn, daysBetween, formatDate, formatPeso } from "@/lib/format";
+import { addDays, cn, daysBetween, formatDate, formatPeso, frequencyLabel } from "@/lib/format";
 import { CATEGORIES, centsPlain, downloadCSV, inRange, totalsByCategory } from "@/lib/ledger";
 import { useData } from "@/lib/store";
 import { usePaged } from "@/lib/use-list";
@@ -476,7 +476,7 @@ function GroupSummary({ group }: { group: string }) {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-slate-50/70 px-4 py-3">
               <p className="font-medium">{g.name}</p>
               <div className="flex items-center gap-2 text-[13px] text-muted">
-                {formatPeso(g.contribution)} {g.frequency} · {g.slotCount} slots
+                {formatPeso(g.contribution)} {frequencyLabel(g.frequency)} · {idx.groupSlots.get(g.id)?.filled ?? g.slotCount} of {idx.groupSlots.get(g.id)?.total ?? g.slotCount} slots
                 <StatusBadge status={idx.groupStatus.get(g.id)!} />
               </div>
             </div>

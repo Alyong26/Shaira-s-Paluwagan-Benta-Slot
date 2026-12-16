@@ -9,7 +9,7 @@ import { useFlows } from "@/components/flows/flows-provider";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { Badge, Button, Card, EmptyState, PageHeader, StatCard, StatusBadge, Tabs } from "@/components/ui/primitives";
 import { PageSkeleton } from "@/components/ui/skeleton";
-import { takeoverContributions } from "@/lib/domain";
+import { payoutRows, takeoverContributions } from "@/lib/domain";
 import { cn, formatDate, formatPeso } from "@/lib/format";
 import { useData } from "@/lib/store";
 import { SectionTabs } from "@/components/layout/section-tabs";
@@ -47,12 +47,14 @@ function Benta() {
       count,
       pending: sales.filter((s) => (s.status === "Transferred" || s.status === "Completed") && !s.sellerPaid),
       active: sales.filter((s) => s.status === "Available" || s.status === "Reserved" || s.status === "Transferred" || ((s.status === "Completed") && !s.sellerPaid)),
+      readyIds: new Set(payoutRows(db, data.idx).ready.map((r) => r.po.id)),
     };
   }, [data]);
 
   if (!data || !view) return <PageSkeleton cols={7} />;
   const { db, idx, actions } = data;
   const list = tab === "active" ? view.active : view.sales.filter((s) => s.status === tab);
+  const readyIds = view.readyIds;
 
   return (
     <div>
@@ -146,12 +148,13 @@ function Benta() {
                           Gave seller {formatPeso(sale.price)}
                         </Button>
                       )}
-                      {sale.status === "Transferred" && !po.release && (idx.pStatus.get(po.id) === "Due" || idx.pStatus.get(po.id) === "Delayed") && (
-                        <Button size="sm" variant="secondary" icon={Send} onClick={() => flows.releasePayout(po.id)}>
-                          Release payout
-                        </Button>
+                      {/* payouts are released only in Payout Release */}
+                      {sale.status === "Transferred" && readyIds.has(po.id) && (
+                        <Link href={`/payout-release?focus=${po.id}`} className="inline-flex items-center gap-1 self-center text-[13px] font-medium text-primary-700 hover:underline">
+                          <Send className="size-3.5" /> Release in Payout Release
+                        </Link>
                       )}
-                      {sale.status === "Transferred" && !po.release && idx.pStatus.get(po.id) === "Scheduled" && (
+                      {sale.status === "Transferred" && !po.release && !readyIds.has(po.id) && (
                         <span className="self-center text-xs whitespace-nowrap text-muted">Releases on {formatDate(po.scheduledDate)}</span>
                       )}
                       {sale.status === "Transferred" && (

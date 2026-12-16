@@ -76,8 +76,24 @@ export function addMonths(iso: ISODate, months: number): ISODate {
   return toISO(target);
 }
 
+/** n periods after iso. Monthly is counted from the start date each time (Jan 31 → Feb 28 → Mar 31). */
 export function addPeriods(iso: ISODate, freq: Frequency, n: number): ISODate {
-  return freq === "weekly" ? addDays(iso, n * 7) : addMonths(iso, n);
+  if (freq === "weekly") return addDays(iso, n * 7);
+  if (freq === "kinsenas") return addDays(iso, n * 15);
+  return addMonths(iso, n);
+}
+
+/** In the order shown in forms */
+export const FREQUENCIES: Frequency[] = ["weekly", "kinsenas", "monthly"];
+
+/** "Weekly", "Kinsenas (15 days)", "Monthly" */
+export function frequencyLabel(freq: Frequency): string {
+  return freq === "weekly" ? "Weekly" : freq === "kinsenas" ? "Kinsenas (15 days)" : "Monthly";
+}
+
+/** What one period is called in schedules: "Week 3", "Kinsenas 3", "Month 3" */
+export function periodLabel(freq: Frequency, n: number): string {
+  return `${freq === "weekly" ? "Week" : freq === "kinsenas" ? "Kinsenas" : "Month"} ${n}`;
 }
 
 export function daysBetween(a: ISODate, b: ISODate): number {

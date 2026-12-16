@@ -8,7 +8,7 @@ import { ThemePicker } from "@/components/ui/theme-toggle";
 import { Button, Callout, Card, CardHeader, EmptyState, Field, Input, SearchInput, Table, Td, Th, Tr } from "@/components/ui/primitives";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { backupName, buildSheets, saveBlob, toCsvZip, toJsonBackup, toXlsx } from "@/lib/export";
-import { formatDate, formatDateTime, formatPeso } from "@/lib/format";
+import { formatDate, formatDateTime, formatPeso, frequencyLabel } from "@/lib/format";
 import { useData, useStore } from "@/lib/store";
 import type { Group } from "@/lib/types";
 
@@ -182,7 +182,7 @@ function ArchivedGroups() {
                   {g.slotCount}
                 </Td>
                 <Td align="right">{formatPeso(g.contribution)}</Td>
-                <Td>{g.frequency === "weekly" ? "Weekly" : "Monthly"}</Td>
+                <Td>{frequencyLabel(g.frequency)}</Td>
                 <Td className="whitespace-nowrap">{formatDate(g.archived!.at.slice(0, 10))}</Td>
                 <Td align="right">
                   <div className="flex justify-end gap-1">

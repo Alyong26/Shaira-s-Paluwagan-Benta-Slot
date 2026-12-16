@@ -15,6 +15,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { allAlerts, countBy, unresolved } from "@/lib/alerts";
+import { payoutRows } from "@/lib/domain";
 import { cn } from "@/lib/format";
 import { useData, useStore } from "@/lib/store";
 import { Avatar, Button } from "@/components/ui/primitives";
@@ -35,12 +36,14 @@ function useBadges() {
     const benta = db.sales.filter((s) => s.status === "Reserved" || ((s.status === "Transferred" || s.status === "Completed") && !s.sellerPaid)).length;
     const people = [...idx.personSummary.entries()].filter(([id, p]) => p.incomplete && idx.person.get(id)?.active).length;
     const groups = rows.filter((r) => r.module === "Groups" && r.status !== "resolved" && (r.severity === "error" || r.severity === "critical")).length;
+    const release = payoutRows(db, idx).ready.length;
     const badges: Record<NavKey, { n: number; tone: "red" | "amber" | "sky" } | null> = {
       people: people ? { n: people, tone: "amber" } : null,
       approvals: overdue ? { n: overdue, tone: "red" } : null,
       benta: benta ? { n: benta, tone: "amber" } : null,
       groups: groups ? { n: groups, tone: "red" } : null,
       notifications: unread ? { n: unread, tone: "red" } : null,
+      release: release ? { n: release, tone: "sky" } : null,
     };
     return { badges, critical: c.critical, openCount: unread };
   }, [data]);

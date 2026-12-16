@@ -31,7 +31,8 @@ Good to know:
 | Menu item | What it is for |
 |---|---|
 | Overview / Dashboard | Today's summary: members, groups, collections, payouts due, quick buttons |
-| Paluwagan Management | Your groups (**Groups** tab) and all payout dates (**Payout Schedule** tab) |
+| Paluwagan Management | Your groups |
+| Payout Release | Payouts ready to send today, payouts coming up, and released payouts |
 | Member Management | Everyone you deal with: members and buyers |
 | Benta Slot Management | Selling payouts (**Slot Sales** tab) and the people who bought (**Buyers** tab) |
 | Payment Approvals | Record payments (**Approve Payments** tab) and see every payment (**Payment History** tab) |
@@ -49,7 +50,7 @@ The dashboard shows ten summary cards. Use the period menu at the top right (**T
 - **Total Paluwagan Collections:** contribution money you approved in the period. The line below it shows how much of the contributions **due** in the period was collected, for example "₱3,000.00 of ₱8,000.00 due collected (38%)".
 - **Total Payments Received:** every approved payment in the period (contributions and Benta Slot purchases).
 - **Total Unpaid / Overdue Contributions:** what is still owed now. Click a card to go straight to the list.
-- The quick buttons (**Add Member**, **Create Paluwagan Group**, **Release Payout**, **Sell a Slot**) open the forms from anywhere.
+- The quick buttons **Add Member**, **Create Paluwagan Group** and **Sell a Slot** open the forms from anywhere. **Release Payout** opens the **Payout Release** page.
 
 ---
 
@@ -57,18 +58,26 @@ The dashboard shows ten summary cards. Use the period menu at the top right (**T
 
 ### Create a group
 1. Go to **Paluwagan Management** and click **Create Paluwagan Group**.
-2. Fill in the **Group Name**, **Contribution Amount** (for example 1000), **Payment Frequency** (Weekly or Monthly), **Start Date**, and an optional description.
-3. Click **Create Paluwagan Group**. The group page opens.
+2. Fill in, in this order: **Group Name**, **Contribution Amount** (for example 1000), **Payment Frequency** (**Weekly**, **Kinsenas (15 days)** or **Monthly**), **Start Date**, **End Date**, and an optional description.
+3. Below the fields a summary shows what you will get, for example: "7 payment periods · 7 slots · Payout ₱7,000.00 each · Dec 1, 2026 to Jan 12, 2027".
+4. Click **Create Paluwagan Group**. The group page opens.
 
-There is no member limit. The system works out the rest by itself:
-- **Payout amount** = contribution × number of members
-- **Number of periods** = number of members
-- Due dates and payout dates follow the start date and the frequency.
+How the End Date works:
+- Every due date from the Start Date to the End Date is one **payment period**, and each period is one **slot** (one member, one payout).
+- **Payout amount** = contribution × number of periods.
+- If the End Date is not itself a due date, the system uses the last due date before it and shows "**Last due date: [date]**".
+- The End Date must be after the Start Date and give at least 2 periods.
+- Kinsenas means every 15 days (for example Dec 1, Dec 16, Dec 31, Jan 15). Monthly keeps the same day each month, or the last day of a short month (Jan 31, Feb 28, Mar 31, Apr 30).
 
-### Group status (automatic)
-- **Open:** the start date has not come yet, or nobody has joined.
-- **Active:** the group has started and has members.
+### Slots and group status (automatic)
+- The group page shows "**Members: 5 of 7 slots**". A new member takes the next open slot.
+- **Open:** there are still open slots (or the group has not started). Nothing becomes due while a group is Open. If the start date arrives and slots are still open, a notification says "[Group] still has open slots (5 of 7). Add members or change the End Date."
+- **Full:** every slot is filled and the start date has not come yet. **Add Member** is turned off ("All 7 slots are filled") and the group is no longer offered in the member forms.
+- **Active:** every slot is filled and the group has started. Contributions and payouts now follow the dates.
 - **Completed:** every payout has been released.
+
+### Change the End Date
+On the group page click **Edit details** and change the **End Date**. A preview shows the new number of slots and the payout. The system refuses an End Date that gives fewer slots than the members already in the group, or that would remove a paid period or a released payout. Paid periods and released payouts never change.
 
 ---
 
@@ -84,14 +93,14 @@ There is no member limit. The system works out the rest by itself:
 If the name already exists, you get a warning so you don't make a duplicate by accident.
 
 ### Add a member from a group page
-1. Open the group (or **Payout Schedule**, pick the group) and click **Add Member**. The group is already chosen.
+1. Open the group and click **Add Member** (or **Add** on an "Open slot" row). The group is already chosen. When all slots are filled the button is turned off.
 2. Search for an existing person and click their name, **or** click **Add a new person** and type the full name and contact number (Messenger name, address and notes are optional) in the same pop-up.
 3. **Date Joined** is today; change it if they joined earlier.
 4. Click **Add Member**. The person is created (if new) and added to the group in one step.
 
 You can also open a person's page and use **Add to a Group**.
 
-New members always take the **next payout position**. Each time a member is added or removed, the payout amount, number of periods and dates update automatically. Periods that are already paid and payouts that are already released never change.
+New members always take the **next open slot** (payout position). The number of slots, the payout amount and the dates come from the Start and End Date, so adding a member does not change them. Removing a member opens their slot again. Periods that are already paid and payouts that are already released never change.
 
 **Joining late:** you can add someone to a group that has already started. The periods they missed show as **Overdue** until they pay them.
 
@@ -142,19 +151,27 @@ Open your Messenger chat with the member and paste it.
 
 ---
 
-## 6. Releasing a payout
+## 6. Releasing a payout (Payout Release)
 
-1. Go to **Paluwagan Management > Payout Schedule** (or open the group) and click **Release** beside the member, or click **Release Payout** and choose one. The **Release** button appears only when a payout is **Due** (payout date today or within 7 days) or **Delayed**. Payouts further ahead show "Releases on [date]" instead.
-2. The **Amount sent** is filled in with the full payout. Check the **Date sent**, **Method** and **Reference number**.
-3. Click the button that shows the amount, for example **Release ₱3,000.00**.
+Payouts are released only on the **Payout Release** page. The red number beside it in the menu is how many payouts are ready now.
+
+The page has three tabs. On every tab you can **Search by name** and filter by group. The cards at the top show **Contributions collected** and **Payouts released**.
+
+- **Ready to Release:** payouts whose date is today or already passed, in an Active group. Oldest first; a red **Delayed** badge means the date has passed. Columns: Slot, Group, Receives payout, Payout date, Amount, Release.
+- **Coming Up:** later payouts, with "Releases on [date]". If the slot is listed or reserved in Benta Slot it says "Finish or cancel the Benta Slot sale first".
+- **Released:** every released payout, with **Void release**.
+
+To release:
+1. On **Ready to Release**, click **Release ₱X** on the row.
+2. The form is already filled in: who receives it and the full amount. Check the **Date sent**, **Method** and **Reference number**.
+3. Click **Release ₱X**. The row moves to the **Released** tab.
 
 Good to know:
-- Payouts are always released **in full**. If the person still owes contributions, a note tells you how much; collect that separately.
+- The payout goes to whoever holds the slot. For a sold slot that is the **buyer**, shown with "**Bought from [seller]**". Releasing it also completes the sale.
+- Payouts are always released **in full**. If the member (for a sold slot, the seller) still owes contributions in that group, a note says "[name] still owes ₱X in this group"; collect that separately.
 - A payout can only be released once. A second attempt is blocked and creates a critical notification.
-- If a slot is listed or reserved for sale, finish or cancel the sale first.
-- Wrong release? Use **Void** on the released payout with a reason, then release it again correctly.
-
-**Payout statuses:** Scheduled, **Due** (within 7 days), **Delayed** (date passed, not released), Released.
+- Wrong release? On the **Released** tab click **Void release**, type a reason, then release it again correctly.
+- The group page and Benta Slot no longer have Release buttons. They show "Releases on [date]" or "Released [date]", and a sold slot that is ready has a link **Release in Payout Release**.
 
 ---
 
@@ -198,7 +215,8 @@ The **Needs action** tab shows every sale that still needs something: a buyer, a
 
 The bell icon and the **Notifications** page list:
 - overdue contributions,
-- payouts due soon or delayed,
+- payouts ready to release or delayed (click to open Payout Release),
+- groups that started but still have open slots,
 - reserved slots waiting for payment and sellers not yet paid,
 - possible duplicates and members with **no contact number** (a missing Messenger name is fine and does not raise a notification).
 

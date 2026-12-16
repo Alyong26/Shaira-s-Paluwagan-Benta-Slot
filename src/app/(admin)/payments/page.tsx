@@ -60,9 +60,9 @@ function PaymentApprovals() {
       />
       <SectionTabs section="payments" />
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
-        <div className="xl:col-span-2">
-          <Card className="xl:sticky xl:top-20">
+      <div className="grid grid-cols-1 gap-5 2xl:grid-cols-5">
+        <div className="2xl:col-span-2">
+          <Card className="2xl:sticky 2xl:top-20">
             <CardHeader title="Approve a payment" icon={BadgeCheck} description="Search the member, pick the group and period, then approve." />
             <div className="p-4 sm:p-5">
               <ApprovePaymentForm onAddPerson={() => flows.addPerson()} />
@@ -70,7 +70,7 @@ function PaymentApprovals() {
           </Card>
         </div>
 
-        <Card className="overflow-hidden xl:col-span-3">
+        <Card className="overflow-hidden 2xl:col-span-3">
           <Tabs
             className="px-3 sm:px-4"
             value={tab}

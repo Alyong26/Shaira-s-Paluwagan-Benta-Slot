@@ -50,23 +50,32 @@ export function makeSchedule(g: Group, slot: Slot, personId: ID, id: (p: string)
 }
 
 /**
- * Groups have no fixed member limit: the number of slots is the number of
- * members. Whenever a member joins or leaves, positions are renumbered and
- * the periods, due dates, payout amount and payout dates are recalculated
- * from the current member count. Paid periods and released payouts are never removed or changed.
+ * Slots come from the dates: one slot per payment period (Start Date to End
+ * Date). Members fill slots; a slot's position never changes, so its payout
+ * date stays put when someone else leaves. Whenever a member joins or leaves,
+ * or the End Date changes, this brings contributions and payouts in line:
+ *  - every slot's payout = contribution × periods, paid on its period's due date
+ *  - contributions exist only while EVERY slot is filled (an open group has
+ *    nothing due, so each period always collects the full payout amount)
+ * Paid periods and released payouts are never removed or changed.
  */
 export function resyncGroup(d: DB, groupId: ID, id: (p: string) => ID = newId) {
   const g = d.groups.find((x) => x.id === groupId);
   if (!g) return;
   const slots = d.slots.filter((s) => s.groupId === groupId).sort((a, b) => a.position - b.position);
-  slots.forEach((s, i) => (s.position = i + 1));
   g.slotCount = slots.length;
   g.dueDates = undefined;
   g.payoutDates = undefined;
   g.payoutAmount = undefined;
   const calc = calcGroup(g);
+  const full = calc.slots > 0 && slots.length >= calc.slots;
   const paidIds = new Set<ID>();
-  for (const p of d.payments) if (!p.voided) for (const a of p.allocations) paidIds.add(a.contributionId);
+  const touched = new Set<ID>(); // in any payment, even a voided one: keep for history
+  for (const p of d.payments)
+    for (const a of p.allocations) {
+      touched.add(a.contributionId);
+      if (!p.voided) paidIds.add(a.contributionId);
+    }
   for (const s of slots) {
     const mine = d.contributions.filter((c) => c.slotId === s.id);
     for (let i = 0; i < calc.periods; i++) {
@@ -76,27 +85,38 @@ export function resyncGroup(d: DB, groupId: ID, id: (p: string) => ID = newId) {
           ex.dueDate = calc.dueDates[i];
           ex.amountDue = g.contribution;
         }
-      } else if (s.holderId) {
+      } else if (full && s.holderId) {
         // The original member always pays, even after the slot's payout was sold.
         d.contributions.push({ id: id("CON"), slotId: s.id, groupId, period: i + 1, dueDate: calc.dueDates[i], amountDue: g.contribution, payerId: s.originalMemberId ?? s.holderId });
       }
     }
-    const extra = new Set(mine.filter((c) => c.period > calc.periods && !paidIds.has(c.id)).map((c) => c.id));
-    if (extra.size) d.contributions = d.contributions.filter((c) => !extra.has(c.id));
+    // drop periods past the End Date, and everything not yet paid while slots are open
+    const drop = new Set(mine.filter((c) => !touched.has(c.id) && (c.period > calc.periods || !full)).map((c) => c.id));
+    if (drop.size) d.contributions = d.contributions.filter((c) => !drop.has(c.id));
+    const date = calc.payoutDates[s.position - 1] ?? calc.endDate;
     const po = d.payouts.find((p) => p.slotId === s.id);
     if (!po) {
-      d.payouts.push({ id: id("PO"), slotId: s.id, groupId, scheduledDate: calc.payoutDates[s.position - 1], scheduledAmount: calc.payoutPerSlot, voidedReleases: [] });
+      d.payouts.push({ id: id("PO"), slotId: s.id, groupId, scheduledDate: date, scheduledAmount: calc.payoutPerSlot, voidedReleases: [] });
     } else if (!po.release) {
-      po.scheduledDate = calc.payoutDates[s.position - 1];
+      po.scheduledDate = date;
       po.scheduledAmount = calc.payoutPerSlot;
     }
   }
 }
 
-/** Adds a member at the next payout position, then recalculates the group. */
+/** Free payout positions of a group, lowest first. */
+export function openPositions(d: DB, groupId: ID): number[] {
+  const g = d.groups.find((x) => x.id === groupId);
+  if (!g) return [];
+  const taken = new Set(d.slots.filter((s) => s.groupId === groupId).map((s) => s.position));
+  return Array.from({ length: calcGroup(g).slots }, (_, i) => i + 1).filter((p) => !taken.has(p));
+}
+
+/** Adds a member in the next open slot (lowest free payout position), then recalculates the group. */
 export function addMemberSlot(d: DB, groupId: ID, personId: ID, joinedAt: string, id: (p: string) => ID = newId): Slot {
-  const n = d.slots.filter((s) => s.groupId === groupId).length;
-  const slot: Slot = { id: id("SLT"), groupId, position: n + 1, originalMemberId: personId, holderId: personId, joinedAt };
+  const position = openPositions(d, groupId)[0];
+  if (!position) throw new Error("All slots in this group are filled.");
+  const slot: Slot = { id: id("SLT"), groupId, position, originalMemberId: personId, holderId: personId, joinedAt };
   d.slots.push(slot);
   resyncGroup(d, groupId, id);
   return slot;

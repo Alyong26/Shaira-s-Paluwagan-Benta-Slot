@@ -32,26 +32,31 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
 - Never cache financial data in the service worker
 - Keep the branding and logo (the user confirmed the light-blue button colour is fine)
 
-## Sidebar (9 items)
+## Sidebar (10 items)
 
 1. Overview / Dashboard
-2. Paluwagan Management (tabs: Groups, Payout Schedule)
+2. Paluwagan Management (Groups only, no tabs)
 3. Member Management
 4. Benta Slot Management (tabs: Slot Sales, Buyers)
 5. Payment Approvals (tabs: Approve Payments, Payment History)
-6. Collections and Financial Reports
-7. Activity Log
-8. Notifications
-9. Settings (Admin Profile, Archived Groups, Export Data)
+6. Payout Release (tabs: Ready to Release, Coming Up, Released; badge = slots Ready to Release)
+7. Collections and Financial Reports
+8. Activity Log
+9. Notifications
+10. Settings (Admin Profile, Appearance, Archived Groups, Export Data)
+
+`/payouts` (old Payout Schedule) redirects to `/payout-release` (`next.config.ts`).
 
 ## How the main features work
 
 ### Groups
-- Create Group asks only: name, contribution, frequency (weekly or monthly), start date, description
-- No member limit. Payout amount = contribution × number of members. Number of periods = number of members
-- Adding or removing a member recalculates payout amount, periods and dates (`resyncGroup` / `addMemberSlot` in `src/lib/records.ts`). Paid periods and released payouts are never changed
-- New members always take the next payout position. Members can join an Open or Active group; late joiners owe past periods (shown as Overdue)
-- Status is automatic: Open (before start or no members), Active (started), Completed (all payouts released)
+- Create Group asks only, in order: Group Name, Contribution Amount, Payment Frequency (Weekly, Kinsenas (15 days), Monthly), Start Date, **End Date** (required), Group Description. There is no Member Limit field
+- **The dates decide everything.** Payment periods = the due dates from Start Date to End Date (weekly = every 7 days, Kinsenas = every 15 days, monthly = same day each month counted from the start, month-end safe). One slot per period. Payout = contribution × periods. If the End Date is not a due date, the last due date before it is used ("Last due date: …"). End Date must be after Start Date and give at least 2 periods. Live summary: "7 payment periods · 7 slots · Payout ₱7,000.00 each · Dec 1, 2026 to Jan 12, 2027"
+- Slots: "Members: 5 of 7 slots". A new member takes the lowest open slot (payout position); positions never shift. Removing a member opens that slot again
+- **Contributions exist only while every slot is filled** (`resyncGroup` in `src/lib/records.ts`): an Open group has nothing due, so every period collects the full payout amount. Paid periods and released payouts are never changed
+- Status (automatic, `buildIndex`): **Open** (free slots; a notification "[Group] still has open slots (5 of 7). Add members or change the End Date." once the start date has passed), **Full** (every slot filled, start date not yet reached), **Active** (every slot filled and started), **Completed** (every payout released). Full/Completed groups are not offered in group dropdowns; the group page shows a disabled "All 7 slots are filled" button
+- Edit details can change the End Date: slots and payout update with it. Blocked if it gives fewer periods than the members, the highest taken position, a period with a payment, or a released payout (the reason is shown)
+- Groups made before End Date existed: on the first load after this change the app saved their current last due date as End Date (one Activity Log line per group). Their slots equal their members, so periods, payments and payouts are unchanged
 - Archive instead of delete. Archived groups move to Settings > Archived Groups, where they can be viewed, searched and restored
 - A member can be removed only if they have no payments, no released payout and no sale
 
@@ -63,9 +68,14 @@ An admin-only website for Shaira to run paluwagan (rotating savings) groups and 
 - Approve Payment: pick member, group, period; amount fills in; one click saves it as Paid. From the Overdue/Unpaid list, "Approve" opens a small pop-up with the period already filled in
 - Duplicate payments are warned about before saving
 
-### Payouts
-- Release Payout is one form; the button shows the amount ("Release ₱10,000.00")
-- Payouts are always released in full. If the recipient still owes contributions, a note says so; that money is collected separately
+### Payouts (Payout Release page, the only place to release)
+- A payout belongs to a SLOT and goes to whoever holds it: the original member, or the buyer after a Benta Slot transfer ("Bought from [seller]")
+- **Ready to Release**: payout date today or past, not released, group Active and not archived, slot has a holder, no Available/Reserved sale on the slot (`payoutRows()` in `src/lib/domain.ts`, also used by the sidebar badge and the release form's picker). Oldest first; past dates show "Delayed"; button "Release ₱7,000.00" opens the release form with slot, recipient and amount filled in. Info note (never blocks): "[payer] still owes ₱X in this group" (the payer of a sold slot is the seller)
+- **Coming Up**: not-yet-due payouts, soonest first, "Releases on [date]", or "Finish or cancel the Benta Slot sale first" / "The group still has open slots"
+- **Released**: history with method, reference and Void release
+- Search by name (holder, seller, group) and group filter on all tabs; "Contributions collected" and "Payouts released" are two separate cards
+- Release rules in the store: full amount only, no double release, recipient = slot holder, archived/open-sale/not-Active/not-yet-due are blocked, a Transferred sale becomes Completed on release, voiding a release restores it
+- No Release buttons elsewhere: group page shows payout status and date; Benta Slot cards show a "Release in Payout Release" link when ready; the dashboard quick action opens the page
 
 ### Benta Slot (selling a payout)
 - The buyer pays the selling price and receives the payout. The buyer pays no contributions
@@ -177,12 +187,26 @@ No database, `apply_changes`, money calculation or ledger changes.
 2. **Incomplete = no contact number only** (`domain.ts`): Messenger name no longer counts. Notification text, ⚠ marker (tooltip "No contact number"), member page warning and the Member Management badge follow it
 3. **"Mark Seller Paid" → "Gave seller ₱X"** (button and pop-up), reminder line under the sale card "Send the buyer's payment of ₱X to [seller], then click Gave seller ₱X.", badge "Seller not yet given the money", card "Money to give sellers", notification "Seller not yet given the money", Activity Log action "Gave seller the money". The Sell a Slot checkbox "I already gave [seller] the money" is unchanged
 4. **Approve from the Overdue / Unpaid list in a small pop-up** (`QuickApproveModal` in `record-payment.tsx`): member/group/period shown as text, Amount (pre-filled), Date (today), Method (GCash), Reference, "Approve ₱X". Same validation and duplicate warning; closes on success and the row leaves the list
-5. **Release only when due**: the Release button shows only on Due (today or within 7 days) or Delayed payouts (group page, Payout Schedule, Benta Slot). Scheduled payouts show "Releases on [date]". The Release Payout picker lists only Due/Delayed (message when none). Store checks unchanged
+5. **Release only when due** (superseded 2026-12-16 by the Payout Release page): the Release button shows only on Due (today or within 7 days) or Delayed payouts (group page, Payout Schedule, Benta Slot). Scheduled payouts show "Releases on [date]". The Release Payout picker lists only Due/Delayed (message when none). Store checks unchanged
 6. **Payment Approvals page**: the top "Approve Payment" pop-up button was removed; the inline "Approve a payment" form stays. Dashboard and member page still open the pop-up
 - Service worker cache `mbh-v6`
+
+## Changes made 2026-12-16 (End Date, Kinsenas, Payout Release)
+
+- New frequency **Kinsenas (15 days)** (`Frequency = "weekly" | "kinsenas" | "monthly"`; `frequencyLabel()` / `periodLabel()` in `format.ts` used everywhere, including exports and the Messenger reminder)
+- **End Date** on groups (`Group.endDate`); `calcGroup()` counts due dates from Start to End Date; one slot per period; payout = contribution × periods; `datesUntil()` in `domain.ts`; `openPositions()` / `addMemberSlot()` in `records.ts`
+- Status Open / Full / Active / Completed by slots (see Groups). `idx.groupSlots` gives total and filled slots
+- Notification "still has open slots"; payout due/delayed notifications only for Active groups; payout links go to `/payout-release`
+- New **Payout Release** page and sidebar item; Payout Schedule page removed; `/payouts` redirects
+- Store: `createGroup` requires End Date (≥ 2 periods); `updateGroupInfo` can change End Date (`endDateBlocker`); `releasePayout` also blocks non-Active groups and payouts before their date
+- Older groups got their End Date saved on first load (verified locally on a copy of the live data: only `groups.endDate` and Activity Log lines changed)
+- Payment Approvals: the form and the list stack below 1536 px wide so the list's Approve buttons are never cut off
+- Service worker cache `mbh-v7`
 
 ## Decisions made with the user
 
 - Seller keeps paying after a sale; buyer "receives clean" (confirmed from the client chat)
 - Completed sale stays visible until the seller is paid
 - Simplify wherever possible: fewer screens, fewer choices, one-click saves
+- Every transaction is one form and one confirm, with amounts, names and dates filled in; money buttons show the exact amount ("Approve ₱1,000.00", "Release ₱7,000.00"); never ask for what the system knows (group, slot, recipient, payout amount); one toast; the item leaves its list
+- Groups are sized by their dates (End Date), not a member limit

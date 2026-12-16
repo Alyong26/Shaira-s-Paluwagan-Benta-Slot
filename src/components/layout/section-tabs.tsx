@@ -13,10 +13,6 @@ const SECTIONS: Record<string, { href: string; label: string }[]> = {
     { href: "/benta-slot", label: "Slot Sales" },
     { href: "/buyers", label: "Buyers" },
   ],
-  groups: [
-    { href: "/groups", label: "Groups" },
-    { href: "/payouts", label: "Payout Schedule" },
-  ],
 };
 
 /** Page tabs that join related pages under one sidebar item. */

@@ -3,7 +3,8 @@
 import { AlertTriangle, Calculator, UsersRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { addDays, formatDate, formatPeso, parsePeso, todayISO } from "@/lib/format";
+import { calcGroup } from "@/lib/domain";
+import { addDays, FREQUENCIES, formatDate, formatPeso, frequencyLabel, parsePeso, todayISO } from "@/lib/format";
 import { useData } from "@/lib/store";
 import type { Frequency } from "@/lib/types";
 import { Modal } from "@/components/ui/modal";
@@ -15,12 +16,13 @@ const blank = () => ({
   contribution: "",
   frequency: "weekly" as Frequency,
   startDate: addDays(todayISO(), 7),
+  endDate: "",
 });
 
 /**
- * Create Paluwagan Group. There is no member limit: the group starts with 0
- * members, and the payout amount and number of payment periods are
- * recalculated from the member count as members are added or removed.
+ * Create Paluwagan Group. The dates decide everything: one payment period per
+ * due date from Start Date to End Date, one slot per period, and
+ * payout = contribution × periods.
  */
 export function GroupFormModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const data = useData();
@@ -42,6 +44,12 @@ export function GroupFormModal({ open, onClose }: { open: boolean; onClose: () =
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const contribution = parsePeso(f.contribution);
+  // live figures from the dates
+  const calc =
+    f.startDate && f.endDate && f.endDate > f.startDate
+      ? calcGroup({ contribution: contribution ?? 0, frequency: f.frequency, slotCount: 0, startDate: f.startDate, endDate: f.endDate, adminFee: 0 })
+      : null;
+  const offDate = !!calc && calc.periods > 0 && calc.endDate !== f.endDate;
 
   if (!data) return null;
 
@@ -54,6 +62,9 @@ export function GroupFormModal({ open, onClose }: { open: boolean; onClose: () =
     else if (data!.db.groups.some((g) => g.name.toLowerCase() === f.name.trim().toLowerCase())) e.name = "A group with this name already exists.";
     if (!contribution) e.contribution = "Enter the contribution amount.";
     if (!f.startDate) e.startDate = "Choose the start date.";
+    if (!f.endDate) e.endDate = "Choose the end date.";
+    else if (f.startDate && f.endDate <= f.startDate) e.endDate = "The End Date must be after the Start Date.";
+    else if (calc && calc.periods < 2) e.endDate = "These dates give only 1 payment period. Choose a later End Date.";
     setErrors(e);
     return !Object.keys(e).length;
   }
@@ -68,6 +79,7 @@ export function GroupFormModal({ open, onClose }: { open: boolean; onClose: () =
       contribution: contribution!,
       frequency: f.frequency,
       startDate: f.startDate,
+      endDate: f.endDate,
       adminFee: 0,
       graceDays: 0,
     });
@@ -77,8 +89,6 @@ export function GroupFormModal({ open, onClose }: { open: boolean; onClose: () =
       if (r.id) router.push(`/groups/${r.id}`);
     } else setServerError(r.error);
   }
-
-  const unit = f.frequency === "weekly" ? "week" : "month";
 
   return (
     <Modal
@@ -113,12 +123,18 @@ export function GroupFormModal({ open, onClose }: { open: boolean; onClose: () =
         </Field>
         <Field label="Payment Frequency" required>
           <Select value={f.frequency} onChange={set("frequency")}>
-            <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly</option>
+            {FREQUENCIES.map((fr) => (
+              <option key={fr} value={fr}>
+                {frequencyLabel(fr)}
+              </option>
+            ))}
           </Select>
         </Field>
         <Field label="Start Date" required error={errors.startDate}>
           <Input type="date" value={f.startDate} onChange={set("startDate")} invalid={!!errors.startDate} />
+        </Field>
+        <Field label="End Date" required error={errors.endDate} hint={offDate ? <span>Last due date: {formatDate(calc!.endDate)}</span> : undefined}>
+          <Input type="date" value={f.endDate} min={f.startDate || undefined} onChange={set("endDate")} invalid={!!errors.endDate} />
         </Field>
         <Field label="Group Description" className="sm:col-span-2">
           <Textarea value={f.description} onChange={set("description")} maxLength={300} className="min-h-14" />
@@ -126,24 +142,18 @@ export function GroupFormModal({ open, onClose }: { open: boolean; onClose: () =
         <button type="submit" hidden />
       </form>
 
-      <div className="mt-5 rounded-xl border border-line bg-slate-50/60 p-4">
-        <p className="mb-3 flex items-center gap-2 text-[13px] font-medium text-ink">
+      <div className="mt-5 rounded-xl border border-line bg-slate-50/60 p-4" aria-live="polite">
+        <p className="mb-2 flex items-center gap-2 text-[13px] font-medium text-ink">
           <Calculator className="size-4 text-primary-700" /> Summary
         </p>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[13px] sm:grid-cols-3">
-          {[
-            ["Members", "0"],
-            ["Payout Amount", contribution ? `${formatPeso(contribution)} × members` : "—"],
-            ["Payment Periods", "1 per member"],
-            ["Start Date", f.startDate ? formatDate(f.startDate) : "—"],
-            ["Frequency", `Every ${unit}`],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-muted">{k}</dt>
-              <dd className="num mt-0.5 font-medium text-ink">{v}</dd>
-            </div>
-          ))}
-        </dl>
+        {calc && calc.periods >= 2 ? (
+          <p className="num text-sm text-ink">
+            <b>{calc.periods}</b> payment periods · <b>{calc.slots}</b> slots · Payout <b>{contribution ? formatPeso(calc.payoutPerSlot) : "—"}</b> each · {formatDate(calc.dueDates[0])} to {formatDate(calc.endDate)}
+          </p>
+        ) : (
+          <p className="text-[13px] text-muted">Choose the Start Date and End Date to see the number of slots and the payout.</p>
+        )}
+        <p className="mt-1.5 text-xs text-muted">One slot per payment period. Payout = contribution × number of periods. The group starts collecting once every slot has a member.</p>
       </div>
       {serverError && (
         <Callout tone="error" icon={AlertTriangle} className="mt-4">

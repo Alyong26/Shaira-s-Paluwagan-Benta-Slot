@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // The Payout Schedule page was replaced by Payout Release (query such as ?focus= is kept)
+  async redirects() {
+    return [{ source: "/payouts", destination: "/payout-release", permanent: false }];
+  },
   async headers() {
     return [
       {

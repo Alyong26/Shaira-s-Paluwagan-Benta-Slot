@@ -18,11 +18,12 @@ import { useToast } from "@/components/ui/toast";
 import {
   arrearsInGroup,
   buildIndex,
+  calcGroup,
   remainingOn,
   saleBlockers,
   type Index,
 } from "./domain";
-import { daysBetween, formatDate, formatPeso, todayISO } from "./format";
+import { addPeriods, daysBetween, formatDate, formatPeso, frequencyLabel, todayISO } from "./format";
 import { addMemberSlot, newId, resyncGroup } from "./records";
 import { loadDb, saveDiff, StaleError } from "./persist";
 import { supabase, toLoginEmail } from "./supabase";
@@ -62,6 +63,8 @@ export interface GroupInput {
   contribution: Cents;
   frequency: Frequency;
   startDate: ISODate;
+  /** required: the due dates run from startDate to here; one slot per period */
+  endDate: ISODate;
   adminFee: Cents;
   graceDays: number;
   status?: GroupManualStatus;
@@ -180,6 +183,24 @@ function useStoreValue() {
           /* not critical: try again with the next action */
         }
       }
+      // Groups made before End Date existed: save their current last due date as the
+      // End Date. Nothing else changes (slots = members, same periods and payouts).
+      const legacy = cur.groups.filter((g) => !g.endDate);
+      if (legacy.length && navigator.onLine) {
+        const next = structuredClone(cur);
+        for (const g of next.groups) {
+          if (g.endDate) continue;
+          const c = calcGroup(g);
+          g.endDate = g.slotCount > 0 ? c.endDate : addPeriods(g.startDate, g.frequency, 1);
+          audit(next, "edit", "Group", `Saved End Date ${formatDate(g.endDate)} for ${g.name} (existing group; members, periods, payments and payouts unchanged)`, { entityId: g.id });
+        }
+        try {
+          revision.current = await saveDiff(cur, next, revision.current);
+          cur = next;
+        } catch {
+          /* another device saved first: it will be done on the next load */
+        }
+      }
       ref.current = cur;
       setProgress({ pct: 100, label: "Ready" });
       setDb(cur);
@@ -188,7 +209,7 @@ function useStoreValue() {
     } finally {
       loading.current = false;
     }
-  }, []);
+  }, [audit]);
 
   /** Re-reads everything from the server (used after another tab saved first). */
   const reload = useCallback(async () => {
@@ -467,7 +488,9 @@ function useStoreValue() {
     if (!g) return "Choose a Paluwagan group.";
     if (g.archived) return `${g.name} is archived. Restore it first.`;
     const st = ix.groupStatus.get(g.id);
-    if (st === "Completed" || st === "Full") return `${g.name} is ${st} and is not taking new members.`;
+    if (st === "Completed") return `${g.name} is Completed and is not taking new members.`;
+    const slots = ix.groupSlots.get(g.id);
+    if (slots && slots.filled >= slots.total) return `All ${slots.total} slots in ${g.name} are filled.`;
     if (!validDate(j.joinedAt)) return "Enter a valid Date Joined.";
     if (j.joinedAt > todayISO()) return "Date Joined cannot be in the future.";
     const p = d.people.find((x) => x.id === personId);
@@ -571,27 +594,63 @@ function useStoreValue() {
       if (d.groups.some((g) => g.name.toLowerCase() === nameT.toLowerCase())) return fail("A group with this name already exists.", "Group not created");
       if (!(input.contribution > 0) || input.contribution > 100_000_000) return fail("Enter a contribution amount greater than ₱0.", "Group not created");
       if (!validDate(input.startDate)) return fail("Choose a valid start date.", "Group not created");
+      if (!validDate(input.endDate)) return fail("Choose the End Date.", "Group not created");
+      if (input.endDate <= input.startDate) return fail("The End Date must be after the Start Date.", "Group not created");
+      if (!["weekly", "kinsenas", "monthly"].includes(input.frequency)) return fail("Choose the payment frequency.", "Group not created");
+      const periods = calcGroup({ ...input, slotCount: 0 }).periods;
+      if (periods < 2) return fail("The dates give only 1 payment period. Choose a later End Date (at least 2 periods).", "Group not created");
       if (input.adminFee < 0) return fail("The admin fee cannot be negative.", "Group not created");
       const g: Group = { ...input, slotCount: 0, name: nameT, description: input.description?.trim() || undefined, status: input.status || undefined, id: newId("GRP"), createdAt: todayISO() };
       d.groups.push(g);
-      audit(d, "create", "Group", `Created ${g.name}: ${formatPeso(g.contribution)} ${g.frequency}, starting ${formatDate(g.startDate)}`, { entityId: g.id });
+      const c = calcGroup(g);
+      audit(d, "create", "Group", `Created ${g.name}: ${formatPeso(g.contribution)} ${frequencyLabel(g.frequency)}, ${formatDate(g.startDate)} to ${formatDate(c.endDate)}, ${c.periods} slots, payout ${formatPeso(c.payoutPerSlot)}`, { entityId: g.id });
       return { ok: true, next: d, id: g.id, toast: { title: "Group created", description: g.name } };
     });
 
-  const updateGroupInfo = (id: ID, patch: { name: string; description?: string; graceDays: number }) =>
+  /** Why a new End Date cannot be used (null = fine). */
+  function endDateBlocker(d: DB, g: Group, endDate: ISODate): string | null {
+    if (!validDate(endDate)) return "Enter a valid End Date.";
+    if (endDate <= g.startDate) return "The End Date must be after the Start Date.";
+    const periods = calcGroup({ ...g, endDate, dueDates: undefined, payoutDates: undefined, payoutAmount: undefined }).periods;
+    if (periods < 2) return "The dates give only 1 payment period. Choose a later End Date (at least 2 periods).";
+    const slots = d.slots.filter((s) => s.groupId === g.id);
+    if (periods < slots.length) return `The group already has ${slots.length} members, but this End Date gives only ${periods} slots.`;
+    const maxPos = Math.max(0, ...slots.map((s) => s.position));
+    if (periods < maxPos) return `Position ${maxPos} is taken, but this End Date gives only ${periods} slots.`;
+    const touched = new Set(d.payments.flatMap((p) => p.allocations.map((a) => a.contributionId)));
+    const maxPaid = Math.max(0, ...d.contributions.filter((c) => c.groupId === g.id && touched.has(c.id)).map((c) => c.period));
+    if (periods < maxPaid) return `Period ${maxPaid} already has a payment, but this End Date gives only ${periods} periods.`;
+    const released = d.payouts.filter((p) => p.groupId === g.id && p.release).map((p) => slots.find((s) => s.id === p.slotId)?.position ?? 0);
+    const maxRel = Math.max(0, ...released);
+    if (periods < maxRel) return `The payout of position ${maxRel} was already released, but this End Date gives only ${periods} periods.`;
+    return null;
+  }
+
+  const updateGroupInfo = (id: ID, patch: { name: string; description?: string; graceDays: number; endDate?: ISODate }) =>
     run(`group:${id}`, (d) => {
       const g = d.groups.find((x) => x.id === id);
       if (!g) return fail("Group not found.");
+      const endBlock = patch.endDate && patch.endDate !== g.endDate ? endDateBlocker(d, g, patch.endDate) : null;
+      if (endBlock) return fail(endBlock, "End Date not changed");
       const nameT = patch.name.trim();
       if (nameT.length < 2 || nameT.length > 60) return fail("Enter a group name (2–60 characters).");
       if (d.groups.some((x) => x.id !== id && x.name.toLowerCase() === nameT.toLowerCase())) return fail("A group with this name already exists.");
       if (patch.graceDays < 0 || patch.graceDays > 30) return fail("Grace days must be between 0 and 30.");
-      const before = { name: g.name, description: g.description, graceDays: g.graceDays };
+      const oldCalc = calcGroup(g);
+      const before = { name: g.name, description: g.description, graceDays: g.graceDays, endDate: g.endDate, slots: oldCalc.slots, payout: formatPeso(oldCalc.payoutPerSlot) };
       g.name = nameT;
       g.description = patch.description?.trim() || undefined;
       g.graceDays = patch.graceDays;
-      audit(d, "edit", "Group", `Edited ${g.name}`, { entityId: id, before, after: patch });
-      return { ok: true, next: d, toast: { title: "Group updated" } };
+      let extra = "";
+      if (patch.endDate && patch.endDate !== g.endDate) {
+        g.endDate = patch.endDate;
+        resyncGroup(d, id);
+        const c = calcGroup(g);
+        extra = ` · End Date ${formatDate(c.endDate)}, ${c.slots} slots, payout ${formatPeso(c.payoutPerSlot)}`;
+      }
+      const now = calcGroup(g);
+      audit(d, "edit", "Group", `Edited ${g.name}${extra}`, { entityId: id, before, after: { name: g.name, description: g.description, graceDays: g.graceDays, endDate: g.endDate, slots: now.slots, payout: formatPeso(now.payoutPerSlot) } });
+      return { ok: true, next: d, toast: { title: "Group updated", description: extra ? `${now.slots} slots · payout ${formatPeso(now.payoutPerSlot)} each.` : undefined } };
     });
 
   const assignSlot = (groupId: ID, personId: ID, joinedAt: ISODate = todayISO()) =>
@@ -602,7 +661,7 @@ function useStoreValue() {
       if (jb) return fail(jb, "Member not added");
       const { g, sl: s } = doJoin(d, personId, { groupId, joinedAt });
       audit(d, "edit", "Group", `Added ${p.fullName} to ${g.name} at position ${s.position}`, { entityId: groupId, personId: p.id, after: { position: s.position, person: p.fullName, members: g.slotCount } });
-      return { ok: true, next: d, toast: { title: "Member added", description: `${p.fullName} · position ${s.position}. ${g.name} now has ${g.slotCount} members.` } };
+      return { ok: true, next: d, toast: { title: "Member added", description: `${p.fullName} · position ${s.position}. ${g.name}: ${g.slotCount} of ${calcGroup(g).slots} slots filled.` } };
     });
 
   const unassignSlot = (groupId: ID, slotId: ID) =>
@@ -622,7 +681,7 @@ function useStoreValue() {
       d.payouts = d.payouts.filter((p) => p.slotId !== slotId);
       resyncGroup(d, groupId);
       audit(d, "edit", "Group", `Removed ${who} from ${g.name} (position ${pos})`, { entityId: groupId, personId: s.holderId ?? undefined, before: { position: pos, person: who }, after: { members: g.slotCount } });
-      return { ok: true, next: d, toast: { title: "Member removed", description: `${g.name} now has ${g.slotCount} members.` } };
+      return { ok: true, next: d, toast: { title: "Member removed", description: `Slot ${pos} is open again. ${g.name}: ${g.slotCount} of ${calcGroup(g).slots} slots filled.` } };
     });
 
   const archiveGroup = (groupId: ID) =>
@@ -799,13 +858,19 @@ function useStoreValue() {
           title: "Attempt to release a payout twice",
           description: `A second release was attempted for ${label}, already released on ${formatDate(po.release.date)}. No money was recorded. Check that the money was not sent twice.`,
           module: "Payouts",
-          href: `/payouts?focus=${po.id}`,
+          href: `/payout-release?focus=${po.id}`,
           recordLabel: label,
         });
         audit(d, "release", "Payout", `BLOCKED duplicate release of ${label}`, { entityId: po.id });
         return { ok: false, next: d, critical: true, title: "Payout release blocked", error: `This payout was already released on ${formatDate(po.release.date)}. A critical notification was logged.` };
       }
       if (g.archived) return fail(`${g.name} is archived. Restore it before releasing payouts.`, "Payout release blocked");
+      // A pot is complete only when every slot is filled (Active), and a payout is released on or after its date
+      if (ix.groupStatus.get(g.id) !== "Active") {
+        const gs = ix.groupSlots.get(g.id);
+        return fail(`${g.name} is not Active yet${gs && gs.filled < gs.total ? ` (${gs.filled} of ${gs.total} slots filled)` : ""}. Payouts are released once the group is Active.`, "Payout release blocked");
+      }
+      if (po.scheduledDate > todayISO()) return fail(`This payout is not due yet. It can be released on ${formatDate(po.scheduledDate)}.`, "Payout release blocked");
       if (!s.holderId) return fail("This slot has no holder to pay. Assign the slot first.", "Payout release blocked");
       const pending = ix.activeSale.get(s.id);
       if (pending && (pending.status === "Available" || pending.status === "Reserved"))
@@ -821,7 +886,7 @@ function useStoreValue() {
           title: "Payout amount mismatch",
           description: `Release of ${label} was blocked: ${formatPeso(input.amount)} was entered but ${formatPeso(expected)} is expected.`,
           module: "Payouts",
-          href: `/payouts?focus=${po.id}`,
+          href: `/payout-release?focus=${po.id}`,
           recordLabel: label,
         });
         return {

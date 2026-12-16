@@ -6,6 +6,7 @@
  * The .xlsx and .zip files are written with a small built-in ZIP writer, so no extra library is needed.
  */
 import { calcGroup, type Index } from "./domain";
+import { frequencyLabel, periodLabel } from "./format";
 import type { DB } from "./types";
 
 type Cell = string | number;
@@ -23,9 +24,9 @@ export function buildSheets(db: DB, idx: Index): Sheet[] {
   const group = (id?: string | null) => (id ? idx.group.get(id)?.name ?? "" : "");
   const groupRow = (g: DB["groups"][number]) => {
     const c = calcGroup(g);
-    return [g.name, g.slotCount, peso(g.contribution), g.frequency === "weekly" ? "Weekly" : "Monthly", g.startDate, g.slotCount ? c.endDate : "", peso(c.payoutPerSlot), c.periods, idx.groupStatus.get(g.id) ?? ""];
+    return [g.name, g.slotCount, c.slots, peso(g.contribution), frequencyLabel(g.frequency), g.startDate, g.endDate ?? c.endDate, c.endDate, peso(c.payoutPerSlot), c.periods, idx.groupStatus.get(g.id) ?? ""];
   };
-  const groupHeader = ["Group", "Members", "Contribution (PHP)", "Frequency", "Start date", "End date", "Payout amount (PHP)", "Payment periods", "Status"];
+  const groupHeader = ["Group", "Members", "Slots", "Contribution (PHP)", "Frequency", "Start date", "End date", "Last due date", "Payout amount (PHP)", "Payment periods", "Status"];
   const buyerIds = new Set(db.sales.filter((s) => s.buyerId).map((s) => s.buyerId!));
 
   return [
@@ -54,7 +55,7 @@ export function buildSheets(db: DB, idx: Index): Sheet[] {
           person(c.payerId),
           group(c.groupId),
           idx.slot.get(c.slotId)?.position ?? "",
-          `${idx.group.get(c.groupId)?.frequency === "monthly" ? "Month" : "Week"} ${c.period}`,
+          periodLabel(idx.group.get(c.groupId)?.frequency ?? "weekly", c.period),
           c.dueDate,
           peso(c.amountDue),
           peso(Math.min(idx.paid.get(c.id) ?? 0, c.amountDue)),

@@ -2,7 +2,7 @@
 
 import { AlertTriangle, CalendarCheck2, Send } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { arrearsInGroup, remainingOn } from "@/lib/domain";
+import { payoutRows, remainingOn } from "@/lib/domain";
 import { centsToInput, formatDate, formatPeso, parsePeso, relativeDays, todayISO } from "@/lib/format";
 import { useData } from "@/lib/store";
 import type { ID, PaymentMethod } from "@/lib/types";
@@ -38,9 +38,11 @@ export function ReleasePayoutModal({ open, onClose, presetPayoutId }: { open: bo
     if (!po) return null;
     const slot = idx.slot.get(po.slotId)!;
     const group = idx.group.get(po.groupId)!;
-    const arrears = slot.holderId ? arrearsInGroup(db, idx, slot.holderId, group.id, date || todayISO()) : [];
+    // the slot's contributions are paid by the original member (the seller after a Benta Slot sale)
+    const payerId = slot.originalMemberId ?? slot.holderId;
+    const arrears = (idx.contributionsBySlot.get(slot.id) ?? []).filter((c) => c.payerId === payerId && c.dueDate <= (date || todayISO()) && idx.cStatus.get(c.id) !== "Paid");
     const arrearsTotal = arrears.reduce((s, c) => s + remainingOn(idx, c), 0);
-    return { po, slot, group, arrears, arrearsTotal, holder: slot.holderId ? idx.person.get(slot.holderId) : null, sale: idx.activeSale.get(slot.id) };
+    return { po, slot, group, arrears, arrearsTotal, payer: payerId ? idx.person.get(payerId) : null, holder: slot.holderId ? idx.person.get(slot.holderId) : null, sale: idx.activeSale.get(slot.id) };
   }, [data, payoutId, date]);
 
   // The payout is always released in full. Unpaid contributions stay unpaid and are collected separately.
@@ -53,11 +55,8 @@ export function ReleasePayoutModal({ open, onClose, presetPayoutId }: { open: bo
 
   if (!data) return null;
   const { db, idx, actions } = data;
-  const candidates = db.payouts
-    // only payouts that are due (within 7 days or today) or delayed can be released
-    .filter((p) => !p.release && idx.slot.get(p.slotId)?.holderId && !idx.group.get(p.groupId)?.archived && (idx.pStatus.get(p.id) === "Due" || idx.pStatus.get(p.id) === "Delayed"))
-    .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))
-    .slice(0, 30);
+  // only slots that are Ready to Release (same rule as the Payout Release page)
+  const candidates = payoutRows(db, idx).ready.map((r) => r.po).slice(0, 30);
   const cents = parsePeso(amount);
 
   async function submit() {
@@ -100,7 +99,7 @@ export function ReleasePayoutModal({ open, onClose, presetPayoutId }: { open: bo
       {!payoutId ? (
         <Field label="Choose the payout" required>
           {candidates.length === 0 ? (
-            <Callout tone="info">No payout is due right now. Payouts can be released from 7 days before their payout date.</Callout>
+            <Callout tone="info">Nothing is ready to release. A payout can be released on its payout date, once the group is Active.</Callout>
           ) : (
           <div className="scroll-thin max-h-80 overflow-y-auto rounded-lg border border-line">
             {candidates.map((p) => {
@@ -139,7 +138,7 @@ export function ReleasePayoutModal({ open, onClose, presetPayoutId }: { open: bo
                   {ctx.group.name} · position {ctx.slot.position} · scheduled {formatDate(ctx.po.scheduledDate)} ({relativeDays(ctx.po.scheduledDate, idx.today)})
                 </p>
                 {ctx.slot.originalMemberId !== ctx.slot.holderId && (
-                  <p className="mt-0.5 text-xs text-violet-700">Benta Slot buyer · original member {idx.person.get(ctx.slot.originalMemberId!)?.fullName}</p>
+                  <p className="mt-0.5 text-xs text-violet-700">Bought from {idx.person.get(ctx.slot.originalMemberId!)?.fullName}</p>
                 )}
               </div>
               <div className="text-right">
@@ -164,7 +163,7 @@ export function ReleasePayoutModal({ open, onClose, presetPayoutId }: { open: bo
             )}
             {ctx.arrearsTotal > 0 && (
               <Callout tone="warning" icon={AlertTriangle}>
-                {ctx.holder?.fullName} still owes {formatPeso(ctx.arrearsTotal)} in this group. The payout is released in full; collect that separately.
+                {ctx.payer?.fullName} still owes {formatPeso(ctx.arrearsTotal)} in this group. The payout is released in full; collect that separately.
               </Callout>
             )}
             <div className="grid gap-4 sm:grid-cols-2">

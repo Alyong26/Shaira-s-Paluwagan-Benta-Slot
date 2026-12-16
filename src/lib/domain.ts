@@ -23,6 +23,8 @@ import type {
 
 export interface GroupCalc {
   periods: number;
+  /** one slot per period */
+  slots: number;
   dueDates: ISODate[];
   /** payout date per position (index 0 = position 1) */
   payoutDates: ISODate[];
@@ -33,28 +35,45 @@ export interface GroupCalc {
   expectedTotal: Cents;
 }
 
-/** Default schedule: one due date per period, starting on the start date, every week or month. */
+/** One due date per period, starting on the start date (used for older groups saved before End Date existed). */
 export function generateDates(startDate: ISODate, frequency: Group["frequency"], count: number): ISODate[] {
   return Array.from({ length: Math.max(0, count) }, (_, i) => addPeriods(startDate, frequency, i));
 }
 
+const MAX_PERIODS = 520;
+
+/** Every due date from the start date up to and including the end date (start, then every week / 15 days / month). */
+export function datesUntil(startDate: ISODate, frequency: Group["frequency"], endDate: ISODate): ISODate[] {
+  const out: ISODate[] = [];
+  for (let i = 0; i < MAX_PERIODS; i++) {
+    const d = addPeriods(startDate, frequency, i);
+    if (d > endDate) break;
+    out.push(d);
+  }
+  return out;
+}
+
 /**
- * Group figures. By default periods = members, due dates follow the start date,
- * payout = contribution × members (− admin fee) and each position is paid on its
- * period's due date. Values the admin edited (dueDates, payoutDates, payoutAmount) win.
+ * Group figures. The DATES decide everything: one payment period per due date
+ * from Start Date to End Date, one slot per period, and
+ * payout = contribution × periods. Position N is paid on period N's due date.
+ * Older groups without an End Date use their member count (same as before).
+ * Values the admin edited (dueDates, payoutDates, payoutAmount) win.
  */
 export function calcGroup(
-  g: Pick<Group, "contribution" | "frequency" | "slotCount" | "startDate" | "adminFee"> & Partial<Pick<Group, "dueDates" | "payoutDates" | "payoutAmount">>
+  g: Pick<Group, "contribution" | "frequency" | "slotCount" | "startDate" | "adminFee"> & Partial<Pick<Group, "dueDates" | "payoutDates" | "payoutAmount" | "endDate">>
 ): GroupCalc {
-  const dueDates = g.dueDates?.length ? g.dueDates : generateDates(g.startDate, g.frequency, g.slotCount);
+  const dueDates = g.dueDates?.length
+    ? g.dueDates
+    : g.endDate
+      ? datesUntil(g.startDate, g.frequency, g.endDate)
+      : generateDates(g.startDate, g.frequency, g.slotCount);
   const periods = dueDates.length;
-  const payoutDates =
-    g.payoutDates?.length === g.slotCount
-      ? g.payoutDates
-      : Array.from({ length: g.slotCount }, (_, i) => dueDates[i] ?? addPeriods(g.startDate, g.frequency, i));
-  const pot = g.contribution * g.slotCount;
+  const payoutDates = g.payoutDates?.length === periods ? g.payoutDates : dueDates.slice();
+  const pot = g.contribution * periods;
   return {
     periods,
+    slots: periods,
     dueDates,
     payoutDates,
     endDate: dueDates[dueDates.length - 1] ?? g.startDate,
@@ -123,6 +142,8 @@ export interface Index {
   cStatus: Map<ID, ContributionStatus>;
   pStatus: Map<ID, PayoutStatus>;
   groupStatus: Map<ID, GroupStoredStatus>;
+  /** slots from the dates (total) and how many have a member (filled) */
+  groupSlots: Map<ID, { total: number; filled: number }>;
   slotSummary: Map<ID, SlotSummary>;
   personSummary: Map<ID, PersonSummary>;
   /** the live (non-cancelled) sale on a slot, if any */
@@ -155,15 +176,21 @@ export function buildIndex(db: DB, today: ISODate): Index {
   const pStatus = new Map(db.payouts.map((p) => [p.id, payoutStatus(p, today)]));
 
   const groupStatus = new Map<ID, GroupStoredStatus>();
+  const groupSlots = new Map<ID, { total: number; filled: number }>();
   for (const g of db.groups) {
     const slots = db.slots.filter((s) => s.groupId === g.id);
     const payouts = db.payouts.filter((p) => p.groupId === g.id);
+    const total = calcGroup(g).slots;
+    const filled = slots.length;
+    groupSlots.set(g.id, { total, filled });
     let st: GroupStoredStatus;
-    // no member limit: Open until the start date (or while nobody has joined), then Active
+    // One slot per payment period. Open while slots are free (no contributions are due),
+    // Full when every slot is taken but the start date has not come, then Active.
     if (g.status) st = g.status;
-    else if (payouts.length > 0 && payouts.every((p) => p.release)) st = "Completed";
-    else if (daysBetween(g.startDate, today) >= 0 && slots.length > 0) st = "Active";
-    else st = "Open";
+    else if (total > 0 && filled >= total && payouts.length > 0 && payouts.every((p) => p.release)) st = "Completed";
+    else if (total === 0 || filled < total) st = "Open";
+    else if (daysBetween(g.startDate, today) >= 0) st = "Active";
+    else st = "Full";
     groupStatus.set(g.id, st);
   }
 
@@ -236,6 +263,7 @@ export function buildIndex(db: DB, today: ISODate): Index {
     cStatus,
     pStatus,
     groupStatus,
+    groupSlots,
     slotSummary,
     personSummary,
     activeSale,
@@ -336,7 +364,8 @@ function deriveAlerts(db: DB, idx: Index): Alert[] {
   for (const p of db.payouts) {
     const st = idx.pStatus.get(p.id);
     const g = idx.group.get(p.groupId)!;
-    if (g.archived) continue;
+    // payouts are only released from Active groups (every slot filled); open groups get the "open slots" notice instead
+    if (g.archived || idx.groupStatus.get(g.id) !== "Active") continue;
     const s = idx.slot.get(p.slotId)!;
     const label = `${g.name} · position ${s.position}`;
     if (st === "Delayed") {
@@ -344,9 +373,9 @@ function deriveAlerts(db: DB, idx: Index): Alert[] {
         key: `payout-delayed:${p.id}`,
         severity: "error",
         title: "Payout delayed",
-        description: `The payout of ${label} to ${name(s.holderId)} was scheduled for ${formatDate(p.scheduledDate)} and has not been released yet.`,
+        description: `The payout of ${label} to ${name(s.holderId)} was scheduled for ${formatDate(p.scheduledDate)} and has not been released yet. Release it in Payout Release.`,
         module: "Payouts",
-        href: `/payouts?focus=${p.id}`,
+        href: `/payout-release?focus=${p.id}`,
         recordLabel: label,
         detectedAt: ts(addDays(p.scheduledDate, 1)),
         kind: "derived",
@@ -359,7 +388,7 @@ function deriveAlerts(db: DB, idx: Index): Alert[] {
         title: today ? "Payout due today" : "Upcoming payout",
         description: `${label} pays ${name(s.holderId)} on ${formatDate(p.scheduledDate)}.`,
         module: "Payouts",
-        href: `/payouts?focus=${p.id}`,
+        href: `/payout-release?focus=${p.id}`,
         recordLabel: label,
         detectedAt: ts(addDays(p.scheduledDate, -7)),
         kind: "derived",
@@ -378,6 +407,24 @@ function deriveAlerts(db: DB, idx: Index): Alert[] {
         kind: "derived",
       });
     }
+  }
+
+  // Groups that have started but still have free slots: nothing is due until every slot is filled
+  for (const g of db.groups) {
+    if (g.archived) continue;
+    const gs = idx.groupSlots.get(g.id)!;
+    if (idx.groupStatus.get(g.id) !== "Open" || gs.total === 0 || daysBetween(g.startDate, idx.today) < 0) continue;
+    out.push({
+      key: `open-slots:${g.id}:${gs.filled}-${gs.total}`,
+      severity: "warning",
+      title: "Group still has open slots",
+      description: `${g.name} still has open slots (${gs.filled} of ${gs.total}). Add members or change the End Date.`,
+      module: "Groups",
+      href: `/groups/${g.id}`,
+      recordLabel: g.name,
+      detectedAt: ts(g.startDate),
+      kind: "derived",
+    });
   }
 
   for (const sale of db.sales) {
@@ -510,4 +557,67 @@ export function slotJoinedAt(db: DB, idx: Index, s: Slot): ISODate | null {
     if (sale?.transferredAt) return sale.transferredAt;
   }
   return s.joinedAt ?? idx.group.get(s.groupId)?.createdAt ?? null;
+}
+
+/* ------------------------------------------------------- payout release --- */
+
+export interface PayoutRow {
+  po: Payout;
+  slot: Slot;
+  group: Group;
+  /** who receives the payout: whoever holds the slot (the buyer after a Benta Slot transfer) */
+  holder: Person | undefined;
+  /** the original member when the slot was sold, shown as "Bought from …" */
+  seller: Person | undefined;
+  /** who pays the slot's contributions (the original member, also after a sale) */
+  payer: Person | undefined;
+  /** the payer's unpaid contributions on this slot due on or before today (info only, never blocks) */
+  owed: Cents;
+  delayed: boolean;
+  ready: boolean;
+  /** why a payout that is due cannot be released yet */
+  waiting?: string;
+}
+
+/**
+ * Payout Release lists. A payout belongs to a SLOT and goes to whoever holds it.
+ * Ready = payout date today or past, not released, group Active and not archived,
+ * slot has a holder, and no Available or Reserved Benta Slot sale on it.
+ */
+export function payoutRows(db: DB, idx: Index): { ready: PayoutRow[]; upcoming: PayoutRow[]; released: PayoutRow[] } {
+  const ready: PayoutRow[] = [];
+  const upcoming: PayoutRow[] = [];
+  const released: PayoutRow[] = [];
+  for (const po of db.payouts) {
+    const group = idx.group.get(po.groupId);
+    const slot = idx.slot.get(po.slotId);
+    if (!group || !slot || group.archived) continue;
+    const holder = slot.holderId ? idx.person.get(slot.holderId) : undefined;
+    const sold = !!slot.originalMemberId && !!slot.holderId && slot.holderId !== slot.originalMemberId;
+    const seller = sold ? idx.person.get(slot.originalMemberId!) : undefined;
+    const payerId = slot.originalMemberId ?? slot.holderId;
+    const payer = payerId ? idx.person.get(payerId) : undefined;
+    const owed = (idx.contributionsBySlot.get(slot.id) ?? [])
+      .filter((c) => c.payerId === payerId && c.dueDate <= idx.today && idx.cStatus.get(c.id) !== "Paid")
+      .reduce((a, c) => a + remainingOn(idx, c), 0);
+    const row: PayoutRow = { po, slot, group, holder, seller, payer, owed, delayed: false, ready: false };
+    if (po.release) {
+      released.push(row);
+      continue;
+    }
+    const sale = idx.activeSale.get(slot.id);
+    const openSale = !!sale && (sale.status === "Available" || sale.status === "Reserved");
+    const st = idx.groupStatus.get(group.id);
+    const due = po.scheduledDate <= idx.today;
+    row.delayed = po.scheduledDate < idx.today;
+    if (openSale) row.waiting = "Finish or cancel the Benta Slot sale first";
+    else if (st !== "Active") row.waiting = `The group still has open slots (${idx.groupSlots.get(group.id)?.filled ?? 0} of ${idx.groupSlots.get(group.id)?.total ?? 0})`;
+    else if (!holder) row.waiting = "The slot has no member";
+    row.ready = due && !row.waiting;
+    (row.ready ? ready : upcoming).push(row);
+  }
+  ready.sort((a, b) => a.po.scheduledDate.localeCompare(b.po.scheduledDate) || a.slot.position - b.slot.position);
+  upcoming.sort((a, b) => a.po.scheduledDate.localeCompare(b.po.scheduledDate) || a.slot.position - b.slot.position);
+  released.sort((a, b) => b.po.release!.date.localeCompare(a.po.release!.date) || b.po.release!.recordedAt.localeCompare(a.po.release!.recordedAt));
+  return { ready, upcoming, released };
 }

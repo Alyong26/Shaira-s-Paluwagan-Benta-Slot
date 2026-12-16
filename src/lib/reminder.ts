@@ -1,6 +1,6 @@
 import type { Index } from "./domain";
 import { remainingOn } from "./domain";
-import { formatDate, formatPeso } from "./format";
+import { formatDate, formatPeso, frequencyLabel } from "./format";
 import type { DB, ID } from "./types";
 
 /**
@@ -22,7 +22,7 @@ export function reminderText(db: DB, idx: Index, personId: ID): string | null {
   const lines = list.map((c) => {
     const g = idx.group.get(c.groupId)!;
     const st = idx.cStatus.get(c.id) === "Overdue" ? " (overdue)" : c.dueDate === idx.today ? " (due today)" : "";
-    return `• ${g.name}, period ${c.period}, due ${formatDate(c.dueDate)}: ${formatPeso(remainingOn(idx, c))}${st}`;
+    return `• ${g.name} (${frequencyLabel(g.frequency)}), period ${c.period}, due ${formatDate(c.dueDate)}: ${formatPeso(remainingOn(idx, c))}${st}`;
   });
   return [
     `Hi ${first}! Friendly reminder from ${db.settings.businessName}.`,

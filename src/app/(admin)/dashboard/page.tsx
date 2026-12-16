@@ -3,7 +3,7 @@
 import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, BadgeCheck, CalendarDays, Clock, Plus, Send, ShoppingBag, Tag, UserCheck, UserPlus, Users, UsersRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useFlows } from "@/components/flows/flows-provider";
-import { Badge, Button, Select, StatCard } from "@/components/ui/primitives";
+import { Badge, Button, ButtonLink, Select, StatCard } from "@/components/ui/primitives";
 import { DashboardSkeleton } from "@/components/ui/skeleton";
 import { remainingOn } from "@/lib/domain";
 import { addDays, formatDate, formatPeso } from "@/lib/format";
@@ -121,9 +121,9 @@ export default function DashboardPage() {
         <Button variant="secondary" icon={Plus} onClick={() => flows.newGroup()}>
           Create Paluwagan Group
         </Button>
-        <Button variant="secondary" icon={Send} onClick={() => flows.releasePayout()}>
+        <ButtonLink href="/payout-release" icon={Send}>
           Release Payout
-        </Button>
+        </ButtonLink>
         <Button variant="secondary" icon={Tag} onClick={() => flows.sellSlot()}>
           Sell a Slot
         </Button>
@@ -139,7 +139,7 @@ export default function DashboardPage() {
           tone="violet"
           href="/groups"
           value={view.gCount.Active + view.gCount.Open + view.gCount.Full + view.gCount.Completed}
-          sub={`${view.gCount.Open} open · ${view.gCount.Active} active · ${view.gCount.Completed} completed`}
+          sub={`${view.gCount.Open} open · ${view.gCount.Full} full · ${view.gCount.Active} active · ${view.gCount.Completed} completed`}
         />
         <StatCard
           label="Total Paluwagan Collections"

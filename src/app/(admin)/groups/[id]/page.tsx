@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore, Grid3x3, Pencil, Send, Tag, UserMinus, UserPlus, UsersRound, Wallet } from "lucide-react";
+import { AlertTriangle, Archive, ArchiveRestore, Grid3x3, Pencil, Send, Tag, UserMinus, UserPlus, UsersRound, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -10,7 +10,7 @@ import { ConfirmDialog, Modal } from "@/components/ui/modal";
 import { Avatar, Badge, Button, Callout, Card, DL, EmptyState, Field, Input, PageHeader, StatCard, StatusBadge, Table, Tabs, Td, Textarea, Th, Tr } from "@/components/ui/primitives";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { calcGroup, saleBlockers } from "@/lib/domain";
-import { cn, formatDate, formatPeso } from "@/lib/format";
+import { cn, formatDate, formatPeso, frequencyLabel } from "@/lib/format";
 import { useData } from "@/lib/store";
 import type { ID, Slot } from "@/lib/types";
 
@@ -71,7 +71,12 @@ export default function GroupPage() {
   const { db, idx, actions } = data;
   const { g, st, calc } = view;
   const archived = !!g.archived;
-  const canAdd = !archived && st !== "Completed" && st !== "Full";
+  const slotInfo = idx.groupSlots.get(g.id) ?? { filled: g.slotCount, total: calc.slots };
+  const isFull = slotInfo.filled >= slotInfo.total;
+  const canAdd = !archived && st !== "Completed" && !isFull;
+  // every position 1..slots: filled ones have a slot record, the rest are open
+  const takenPos = new Map(view.slots.map((sl) => [sl.position, sl]));
+  const positions = Array.from({ length: Math.max(slotInfo.total, ...view.slots.map((sl) => sl.position)) }, (_, i) => i + 1);
   const pct = view.expected ? Math.round((Math.min(view.collected, view.expected) / view.expected) * 100) : 0;
 
   return (
@@ -83,8 +88,7 @@ export default function GroupPage() {
           <span className="flex flex-wrap items-center gap-2">
             {archived ? <Badge tone="gray">Archived</Badge> : <StatusBadge status={st} />}
             <span className="num">
-              Members: {g.slotCount} · {formatPeso(g.contribution)} {g.frequency}
-              {g.slotCount > 0 && ` · ${formatDate(g.startDate)} – ${formatDate(calc.endDate)}`}
+              Members: {slotInfo.filled} of {slotInfo.total} slots · {formatPeso(g.contribution)} {frequencyLabel(g.frequency)} · {formatDate(g.startDate)} – {formatDate(calc.endDate)}
             </span>
           </span>
         }
@@ -101,11 +105,16 @@ export default function GroupPage() {
               <Button variant="secondary" icon={Archive} onClick={() => setArchiveOpen(true)}>
                 Archive
               </Button>
-              {canAdd && (
-                <Button icon={UserPlus} onClick={() => setAssign(true)}>
-                  Add Member
-                </Button>
-              )}
+              {st !== "Completed" &&
+                (canAdd ? (
+                  <Button icon={UserPlus} onClick={() => setAssign(true)}>
+                    Add Member
+                  </Button>
+                ) : (
+                  <Button icon={UserPlus} disabled title={`All ${slotInfo.total} slots are filled`}>
+                    All {slotInfo.total} slots are filled
+                  </Button>
+                ))}
             </>
           )
         }
@@ -117,7 +126,7 @@ export default function GroupPage() {
       {g.description && <p className="-mt-2 mb-4 text-sm text-muted">{g.description}</p>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Members" icon={UsersRound} value={g.slotCount} />
+        <StatCard label="Members" icon={UsersRound} value={`${slotInfo.filled} of ${slotInfo.total}`} sub={isFull ? "Every slot is filled" : `${slotInfo.total - slotInfo.filled} open slot${slotInfo.total - slotInfo.filled === 1 ? "" : "s"}`} />
         <StatCard label="Payout amount" icon={Wallet} value={formatPeso(calc.payoutPerSlot)} />
         <StatCard
           label="Collected vs expected to date"
@@ -133,16 +142,17 @@ export default function GroupPage() {
             </div>
           }
         />
-        <StatCard label="Payouts released" icon={Send} tone="violet" value={`${view.released.length} / ${g.slotCount}`} sub={`${formatPeso(view.releasedTotal)} sent`} />
+        <StatCard label="Payouts released" icon={Send} tone="violet" value={`${view.released.length} / ${slotInfo.total}`} sub={`${formatPeso(view.releasedTotal)} sent`} />
       </div>
 
       <Card className="mt-5 p-4 sm:p-5">
         <DL
           className="sm:grid-cols-3 lg:grid-cols-6"
           items={[
-            { label: "Members", value: g.slotCount },
+            { label: "Members", value: `${slotInfo.filled} of ${slotInfo.total} slots` },
             { label: "Payment periods", value: calc.periods },
-            { label: "Frequency", value: g.frequency === "weekly" ? "Weekly" : "Monthly" },
+            { label: "Frequency", value: frequencyLabel(g.frequency) },
+            { label: "End Date", value: formatDate(g.endDate ?? calc.endDate) },
             { label: "Total per member", value: formatPeso(calc.totalPerSlot) },
             { label: "Expected collections", value: formatPeso(calc.expectedTotal) },
           ]}
@@ -155,11 +165,11 @@ export default function GroupPage() {
           value={tab}
           onChange={setTab}
           tabs={[
-            { value: "slots", label: "Members & payouts", count: g.slotCount },
+            { value: "slots", label: "Members & payouts", count: slotInfo.filled },
             { value: "grid", label: "Collection grid" },
           ]}
         />
-        {tab === "slots" && view.slots.length === 0 ? (
+        {tab === "slots" && positions.length === 0 ? (
           <EmptyState icon={UsersRound} title="No members yet" action={canAdd ? <Button icon={UserPlus} onClick={() => setAssign(true)}>Add Member</Button> : undefined} />
         ) : tab === "slots" ? (
           <Table className="min-w-[900px]">
@@ -177,7 +187,39 @@ export default function GroupPage() {
               </tr>
             </thead>
             <tbody>
-              {view.slots.map((s) => {
+              {positions.map((pos) => {
+                const s = takenPos.get(pos);
+                if (!s)
+                  return (
+                    <Tr key={`open-${pos}`}>
+                      <Td align="center" className="num font-medium text-muted">
+                        {pos}
+                      </Td>
+                      <Td>
+                        <span className="inline-flex items-center gap-1.5 text-muted">
+                          <span className="size-2 rounded-full border border-dashed border-slate-400" /> Open slot
+                        </span>
+                      </Td>
+                      <Td className="text-[13px] whitespace-nowrap text-muted">
+                        {formatDate(calc.payoutDates[pos - 1])}
+                        <div className="num text-xs">{formatPeso(calc.payoutPerSlot)}</div>
+                      </Td>
+                      <Td align="right">—</Td>
+                      <Td align="right">—</Td>
+                      <Td>—</Td>
+                      <Td>
+                        <span className="text-xs text-muted">Waiting for a member</span>
+                      </Td>
+                      <Td>—</Td>
+                      <Td align="right">
+                        {canAdd && (
+                          <Button size="sm" variant="secondary" icon={UserPlus} onClick={() => setAssign(true)}>
+                            Add
+                          </Button>
+                        )}
+                      </Td>
+                    </Tr>
+                  );
                 const po = idx.payoutBySlot.get(s.id)!;
                 const sum = idx.slotSummary.get(s.id)!;
                 const holder = s.holderId ? idx.person.get(s.holderId) : null;
@@ -215,7 +257,11 @@ export default function GroupPage() {
                       {holder ? (sum.overdueCount ? <Badge tone="red">{sum.overdueCount} overdue</Badge> : formatDate(sum.nextDue)) : "—"}
                     </Td>
                     <Td>
-                      <StatusBadge status={pst} />
+                      {po.release || st === "Active" || st === "Completed" ? (
+                        <StatusBadge status={pst} />
+                      ) : (
+                        <span className="text-xs text-muted">Starts when every slot is filled</span>
+                      )}
                     </Td>
                     <Td>{sale ? <StatusBadge status={sale.status} /> : <span className="text-xs text-muted">—</span>}</Td>
                     <Td align="right">
@@ -230,14 +276,13 @@ export default function GroupPage() {
                             Sell
                           </Button>
                         )}
-                        {holder && !po.release && !archived && (pst === "Due" || pst === "Delayed") && (
-                          <Button size="sm" icon={Send} onClick={() => flows.releasePayout(po.id)}>
-                            Release
-                          </Button>
+                        {/* payouts are released only in Payout Release */}
+                        {holder && !po.release && !archived && (
+                          <span className="self-center text-xs whitespace-nowrap text-muted">
+                            {pst === "Delayed" && st === "Active" ? `Was due ${formatDate(po.scheduledDate)}` : `Releases on ${formatDate(po.scheduledDate)}`}
+                          </span>
                         )}
-                        {holder && !po.release && !archived && pst === "Scheduled" && (
-                          <span className="self-center text-xs whitespace-nowrap text-muted">Releases on {formatDate(po.scheduledDate)}</span>
-                        )}
+                        {po.release && <span className="self-center text-xs whitespace-nowrap text-muted">Released {formatDate(po.release.date)}</span>}
                       </div>
                     </Td>
                   </Tr>
@@ -372,17 +417,23 @@ function CollectionGrid({ groupId }: { groupId: ID }) {
 function EditGroupModal({ open, onClose, groupId }: { open: boolean; onClose: () => void; groupId: ID }) {
   const data = useData()!;
   const g = data.idx.group.get(groupId)!;
+  const slotInfo = data.idx.groupSlots.get(groupId) ?? { filled: g.slotCount, total: g.slotCount };
   const [name, setName] = useState(g.name);
   const [desc, setDesc] = useState(g.description ?? "");
+  const [end, setEnd] = useState(g.endDate ?? calcGroup(g).endDate);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (open) {
       setName(g.name);
       setDesc(g.description ?? "");
+      setEnd(g.endDate ?? calcGroup(g).endDate);
+      setErr(null);
     }
   }, [open, g]);
   /* eslint-enable react-hooks/set-state-in-effect */
+  const preview = end && end > g.startDate ? calcGroup({ ...g, endDate: end, dueDates: undefined, payoutDates: undefined, payoutAmount: undefined }) : null;
   return (
     <Modal
       open={open}
@@ -400,9 +451,10 @@ function EditGroupModal({ open, onClose, groupId }: { open: boolean; onClose: ()
             loadingText="Saving…"
             onClick={async () => {
               setBusy(true);
-              const r = await data.actions.updateGroupInfo(groupId, { name, description: desc, graceDays: g.graceDays });
+              const r = await data.actions.updateGroupInfo(groupId, { name, description: desc, graceDays: g.graceDays, endDate: end });
               setBusy(false);
               if (r.ok) onClose();
+              else setErr(r.error);
             }}
           >
             Save changes
@@ -417,9 +469,24 @@ function EditGroupModal({ open, onClose, groupId }: { open: boolean; onClose: ()
         <Field label="Description">
           <Textarea value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={300} />
         </Field>
+        <Field label="End Date" required hint={preview && preview.endDate !== end ? <span>Last due date: {formatDate(preview.endDate)}</span> : undefined}>
+          <Input type="date" value={end} min={g.startDate} onChange={(e) => setEnd(e.target.value)} />
+        </Field>
         <Callout tone="info" icon={Grid3x3}>
-          Contribution {formatPeso(g.contribution)}, {g.frequency}, {g.slotCount} members, starting {formatDate(g.startDate)}.
+          Contribution {formatPeso(g.contribution)} · {frequencyLabel(g.frequency)} · starts {formatDate(g.startDate)}.
+          {preview && (
+            <>
+              {" "}
+              With this End Date: <b>{preview.periods} periods · {preview.slots} slots · payout {formatPeso(preview.payoutPerSlot)} each</b>. {slotInfo.filled} slot{slotInfo.filled === 1 ? " is" : "s are"} filled now.
+              {preview.slots > slotInfo.filled && slotInfo.filled > 0 && preview.slots !== slotInfo.total && " The group stays Open, with nothing due, until every slot has a member."}
+            </>
+          )}
         </Callout>
+        {err && (
+          <Callout tone="error" icon={AlertTriangle}>
+            {err}
+          </Callout>
+        )}
       </div>
     </Modal>
   );

@@ -2,7 +2,7 @@
 
 import { AlertTriangle, ArrowLeft, ChevronDown, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { formatPeso, todayISO } from "@/lib/format";
+import { formatPeso, frequencyLabel, todayISO } from "@/lib/format";
 import { useData } from "@/lib/store";
 import type { ID } from "@/lib/types";
 import { Modal } from "@/components/ui/modal";
@@ -51,6 +51,7 @@ export function GroupAddMemberModal({ open, onClose, groupId }: { open: boolean;
   if (!data || !groupId) return null;
   const g = data.idx.group.get(groupId);
   if (!g) return null;
+  const slots = data.idx.groupSlots.get(groupId) ?? { filled: g.slotCount, total: g.slotCount };
   const taken = data.db.slots.some((s) => s.groupId === groupId && s.holderId === personId);
   const dupe =
     mode === "new" && f.fullName.trim().length > 2 && data.db.people.find((p) => p.fullName.toLowerCase() === f.fullName.trim().toLowerCase());
@@ -91,7 +92,7 @@ export function GroupAddMemberModal({ open, onClose, groupId }: { open: boolean;
       size="lg"
       icon={UserPlus}
       title={`Add Member to ${g.name}`}
-      description={<span>{`${formatPeso(g.contribution)} ${g.frequency === "weekly" ? "weekly" : "monthly"} · ${g.slotCount} member${g.slotCount === 1 ? "" : "s"} now`}</span>}
+      description={<span>{`${formatPeso(g.contribution)} ${frequencyLabel(g.frequency)} · ${slots.filled} of ${slots.total} slots filled`}</span>}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={busy}>
